@@ -27,11 +27,19 @@ final class Spots {
         final boolean exact;
         /** Opens the final screen itself: skip straight to the last tap. */
         final boolean end;
+        /** One of Google's own pages: used only on phones made by Google. */
+        final boolean googleOnly;
 
-        Route(Intent intent, boolean exact, boolean end) {
+        Route(Intent intent, boolean exact, boolean end, boolean googleOnly) {
             this.intent = intent;
             this.exact = exact;
             this.end = end;
+            this.googleOnly = googleOnly;
+        }
+
+        /** This route may be used on this phone. */
+        boolean usable() {
+            return Maker.usesRoute(android.os.Build.MANUFACTURER, googleOnly);
         }
     }
 
@@ -98,13 +106,19 @@ final class Spots {
         }
 
         Spot route(Intent intent, boolean exact) {
-            routes.add(new Route(intent, exact, false));
+            routes.add(new Route(intent, exact, false, false));
+            return this;
+        }
+
+        /** A route to Google's own page, which on other makers' phones isn't the phone's real one. */
+        Spot routeGoogleOnly(Intent intent) {
+            routes.add(new Route(intent, true, false, true));
             return this;
         }
 
         /** A route that lands right on the check screen. */
         Spot routeToEnd(Intent intent) {
-            routes.add(new Route(intent, true, true));
+            routes.add(new Route(intent, true, true, false));
             return this;
         }
 
@@ -132,6 +146,20 @@ final class Spots {
         Spot wifiOnly() {
             wifiOnly = true;
             return this;
+        }
+
+        /** On phones not made by Google, this spot's page is the maker's own, with its own words. */
+        boolean makerPage;
+
+        Spot makerPage() {
+            makerPage = true;
+            return this;
+        }
+
+        /** The path to do it by hand: Pixel's, or a neutral one for system updates on other phones. */
+        int hint() {
+            return Maker.showsPixelHint(android.os.Build.MANUFACTURER, wifiOnly)
+                    ? hintRes : R.string.hint_other_maker;
         }
 
         /** Texts that mean an update is waiting even when there's no button to press. */
@@ -191,13 +219,15 @@ final class Spots {
         s.add(new Spot("system", "System Update", R.string.spot_system, R.drawable.ic_system,
                 R.string.hint_system)
                 .route(new Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), true)
-                .route(component(PLAY_SERVICES, "com.google.android.gms.update.SystemUpdateActivity"), true)
+                // Google's own page in Play services: on other makers' phones it isn't the phone's.
+                .routeGoogleOnly(component(PLAY_SERVICES, "com.google.android.gms.update.SystemUpdateActivity"))
                 .route(new Intent(Settings.ACTION_SETTINGS), false)
                 .tap(new Tap(CHECK))
                 .busy(SYSTEM_BUSY)
                 .pending(SYSTEM_PENDING)
                 .install(SYSTEM_INSTALL)
                 .wifiOnly()
+                .makerPage()
                 .idle(SYSTEM_IDLE));
 
         s.add(new Spot("mainline", "Google Play System Update", R.string.spot_mainline, R.drawable.ic_shield,

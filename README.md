@@ -25,6 +25,11 @@ It understands English and Spanish pages; in other languages every row ends as "
 
 UpDroid needs Android 13 or later.
 
+UpDroid is made for and tested on Pixel phones only. On a phone from another maker it says so on
+its main screen and never installs a system update: the System update row says "Needs you" unless
+the page plainly says it's up to date, and the maker's own app store isn't covered. The Play rows work
+as on a Pixel. Support for Samsung is planned.
+
 ## Getting it on your phone
 
 ### Option A: Download a release

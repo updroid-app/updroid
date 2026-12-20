@@ -255,7 +255,8 @@ public class AutoTapService extends AccessibilityService {
         // Routes that aren't the real page (Settings home etc.) are only for
         // opening a row by hand: auto-tap has no way to navigate from there.
         autoRoutes = new ArrayList<>();
-        for (Spots.Route r : spot.routes) if (r.exact) autoRoutes.add(r);
+        // Google's own pages are left out on other makers' phones (Maker.usesRoute).
+        for (Spots.Route r : spot.routes) if (r.exact && r.usable()) autoRoutes.add(r);
         routeIndex = 0;
 
         Intent learned = Spots.direct(this, spot);
@@ -331,6 +332,7 @@ public class AutoTapService extends AccessibilityService {
         startScreen = null;
         tapIndex = direct ? checkIndex(spot) : 0;
         awaited = false;
+        checkPressed = false;
         awaitPkg = null;          // never the last spot's (or last run's) app
         spotPkgs.clear();
         foreignSince = 0;
@@ -684,6 +686,7 @@ public class AutoTapService extends AccessibilityService {
                 }
                 if (tapIndex == checkIndex(spot) && !awaited) {
                     pressedScreen = lastScreen;
+                    checkPressed = true;
                     awaitResult(spot);
                     return;
                 }
@@ -810,6 +813,7 @@ public class AutoTapService extends AccessibilityService {
     private long openedAt;          // when the spot's first screen appeared
     private long resultStart;
     private boolean awaited;        // this spot's check has been waited out
+    private boolean checkPressed;   // UpDroid pressed this spot's check button itself
     private String awaitPkg;        // app showing the check
     private String pressedScreen;   // screen the check button was on
 
@@ -853,7 +857,7 @@ public class AutoTapService extends AccessibilityService {
         AccessibilityNodeInfo target = clickTarget(n);
         if (target == null || !target.isEnabled()) return false;
         // System update labels are Pixel's: on other makers "Install now" can restart at once.
-        if (spot.wifiOnly && !"Google".equalsIgnoreCase(android.os.Build.MANUFACTURER)) {
+        if (spot.wifiOnly && !Maker.pressesSystemInstall(android.os.Build.MANUFACTURER)) {
             if (!wifiNoted) log("update found; not a Pixel, so installing it is left to you");
             wifiNoted = true;
             return false;
@@ -883,8 +887,12 @@ public class AutoTapService extends AccessibilityService {
     private AccessibilityNodeInfo pendingButton(Snap snap, Spots.Spot spot) {
         // Install buttons UpDroid didn't (or couldn't) press still mean an update is waiting.
         // (Once UpDroid has started an install, a leftover install button is that install.)
+        // On another maker's own page, only after UpDroid's check ran there: Samsung's
+        // check is itself a "Download and install" row.
         List<String> labels = new java.util.ArrayList<>(spot.pending);
-        if (!installStarted) labels.addAll(spot.install);
+        if (!installStarted && Maker.installMeansWaiting(android.os.Build.MANUFACTURER, spot.makerPage, checkPressed)) {
+            labels.addAll(spot.install);
+        }
         if (labels.isEmpty()) return null;
         AccessibilityNodeInfo n = find(snap, new Spots.Tap(labels.toArray(new String[0])));
         return n != null && clickTarget(n) != null ? n : null;
@@ -974,6 +982,12 @@ public class AutoTapService extends AccessibilityService {
                         AccessibilityNodeInfo t = b == null ? null : clickTarget(b);
                         if (t != null && t.isEnabled()) result = label(b);
                     }
+                    if (result != null && !Maker.trustsButtonResult(android.os.Build.MANUFACTURER, spot.makerPage)) {
+                        // On another maker's page that's no proof of "up to date": an update may be waiting.
+                        log("check finished, but this phone's result isn't one UpDroid knows");
+                        fail(spot, "result unknown");
+                        return;
+                    }
                 }
                 if (result != null) {
                     log("check finished: \"" + result + "\"");
@@ -1047,6 +1061,7 @@ public class AutoTapService extends AccessibilityService {
             log("-> couldn't get there (" + why + ")");
             finish(false, false);
             for (Spots.Route r : spot.routes) {
+                if (!r.usable()) continue;
                 try {
                     startActivity(new Intent(r.intent).addFlags(
                             Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
@@ -1054,7 +1069,7 @@ public class AutoTapService extends AccessibilityService {
                 } catch (ActivityNotFoundException | SecurityException ignored) {
                 }
             }
-            android.widget.Toast.makeText(this, getString("not signed in".equals(why) ? R.string.sign_in_to_play : spot.hintRes),
+            android.widget.Toast.makeText(this, getString("not signed in".equals(why) ? R.string.sign_in_to_play : spot.hint()),
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }

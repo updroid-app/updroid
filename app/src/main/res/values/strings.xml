@@ -6,6 +6,8 @@
 
     <!-- Main screen -->
     <string name="check_all">Check All</string>
+    <!-- Shown under the title on phones not made by Google -->
+    <string name="other_maker_notice">Made for Pixel. On this phone, system updates are left to you.</string>
     <string name="checking_tap_to_stop">Checking…  Tap to Stop</string>
     <string name="turn_on_autotap">Turn On Auto-Tap</string>
     <string name="couldnt_open">Couldn\'t open %1$s</string>
@@ -37,6 +39,8 @@
     <string name="spot_playstore">Play Store</string>
     <string name="spot_apps">App Updates</string>
     <string name="hint_system">Tap Check for update</string>
+    <!-- The system update rows' hint on phones not made by Google, whose menus differ -->
+    <string name="hint_other_maker">Tap to check it yourself</string>
     <string name="hint_mainline">System › Software updates › Google Play system update</string>
     <string name="hint_services">All services › System services</string>
     <string name="hint_playstore">Profile › Settings › About › Update Play Store</string>

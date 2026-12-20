@@ -210,6 +210,12 @@ class MainActivity : ComponentActivity() {
     private fun MainContent(p: Palette, fonts: Fonts) {
         @Suppress("UNUSED_VARIABLE") val drawn = frame // redraw on every render()
         Title(p, fonts)
+        if (Maker.showsNotice(Build.MANUFACTURER)) {
+            // People who sideload from a link won't read the README: say it here.
+            Text(stringResource(R.string.other_maker_notice),
+                style = TextStyle(fontSize = 14.sp, fontFamily = fonts.body, color = p.muted),
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp))
+        }
         val now = System.currentTimeMillis()
         spots.forEachIndexed { i, spot ->
             SpotRow(spot, i == 0, i == spots.lastIndex, now, p, fonts)
@@ -434,7 +440,7 @@ class MainActivity : ComponentActivity() {
 
     /** "Android 17 (Nov 2026) • 5 min. ago" */
     private fun status(spot: Spots.Spot, record: Rows.Record, now: Long): String =
-        Rows.status(record, version(spot), getString(spot.hintRes), now, { time ->
+        Rows.status(record, version(spot), getString(spot.hint()), now, { time ->
             DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS,
                 DateUtils.FORMAT_ABBREV_RELATIVE).toString()
         }, words)
@@ -466,9 +472,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         for (r in spot.routes) {
+            if (!r.usable()) continue
             try {
                 startActivity(Intent(r.intent).addFlags(FRESH))
-                if (!r.exact) Toast.makeText(this, spot.hintRes, Toast.LENGTH_LONG).show()
+                if (!r.exact) Toast.makeText(this, spot.hint(), Toast.LENGTH_LONG).show()
                 return
             } catch (e: ActivityNotFoundException) {
             } catch (e: SecurityException) {

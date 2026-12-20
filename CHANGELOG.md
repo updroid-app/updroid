@@ -2,6 +2,12 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
+## Unreleased
+
+- On a phone not made by Google, the main screen says UpDroid is made for Pixel and leaves system updates to you.
+- On such a phone, the System Update row no longer says "Update Waiting" when UpDroid didn't check (on a Samsung, its check button looks like an install button). It also gets a green tick only when the page says it's up to date, and its hint no longer names Pixel's buttons.
+- On such a phone, UpDroid no longer opens Google's own system update page in Play services, which isn't that phone's real one and could show a false "up to date".
+
 ## 1.0 (2026-12-19)
 
 - UpDroid is open source under the MIT license. The README says what UpDroid reads and keeps (Privacy), and how to ask a question, report a bug, or suggest an idea (Help and feedback).
