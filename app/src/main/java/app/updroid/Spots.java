@@ -39,7 +39,7 @@ final class Spots {
 
         /** This route may be used on this phone. */
         boolean usable() {
-            return Maker.usesRoute(android.os.Build.MANUFACTURER, googleOnly);
+            return Maker.usesRoute(Phone.maker(), googleOnly);
         }
     }
 
@@ -158,7 +158,7 @@ final class Spots {
 
         /** The path to do it by hand: Pixel's, or a neutral one for system updates on other phones. */
         int hint() {
-            return Maker.showsPixelHint(android.os.Build.MANUFACTURER, wifiOnly)
+            return Maker.showsPixelHint(Phone.maker(), wifiOnly)
                     ? hintRes : R.string.hint_other_maker;
         }
 

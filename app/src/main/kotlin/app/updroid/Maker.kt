@@ -5,7 +5,7 @@ package app.updroid
  * no Android calls, so they're tested on the JVM. UpDroid is made for Pixel:
  * the system update labels it knows are Google's, and on another maker's phone
  * the same words can mean something else ("Install now" can restart at once).
- * Callers pass `Build.MANUFACTURER`.
+ * Callers pass `Phone.maker()`.
  */
 object Maker {
 

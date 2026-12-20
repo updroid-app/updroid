@@ -112,9 +112,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Test hook for the emulator check in CI (debug builds only).
+        // Test hooks for the emulator checks in CI (debug builds only). "maker"
+        // pretends the phone is another maker's; "autorun" starts Check All, which
+        // the service itself refuses on another maker's phone (CI checks that).
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        if (debuggable && Maker.supported(Build.MANUFACTURER) && intent.getBooleanExtra("autorun", false) && AutoTapService.isOn()) {
+        if (debuggable && intent.hasExtra("maker")) {
+            Phone.setTestMaker(this, intent.getStringExtra("maker"))
+            intent.removeExtra("maker")
+        }
+        Phone.load(this)
+        if (debuggable && intent.getBooleanExtra("autorun", false) && AutoTapService.isOn()) {
             intent.removeExtra("autorun")
             AutoTapService.startRun()
         }
@@ -210,7 +217,7 @@ class MainActivity : ComponentActivity() {
     private fun MainContent(p: Palette, fonts: Fonts) {
         @Suppress("UNUSED_VARIABLE") val drawn = frame // redraw on every render()
         Title(p, fonts)
-        if (!Maker.supported(Build.MANUFACTURER)) {
+        if (!Maker.supported(Phone.maker())) {
             PixelOnly(p, fonts)
             return
         }

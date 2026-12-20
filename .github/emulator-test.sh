@@ -18,8 +18,11 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 RELEASE=${RELEASE:-0}
 APK=${APK:-app/build/outputs/apk/sideload/debug/app-sideload-debug.apk}
 adb install -r "$APK"
+# MAKER (debug build only) makes UpDroid treat the emulator as that maker's
+# phone: it should show only "Pixel Only for Now" and start no run.
+MAKER=${MAKER:-}
 # Open the app once so it leaves the "never launched" state.
-adb shell am start -W -n app.updroid/.MainActivity
+adb shell am start -W -n app.updroid/.MainActivity ${MAKER:+--es maker "$MAKER"}
 sleep 3
 adb shell settings put secure enabled_accessibility_services app.updroid/app.updroid.AutoTapService
 adb shell settings put secure accessibility_enabled 1
@@ -43,6 +46,35 @@ cat $OUT/a11y.txt
 # Android's own process: if its id changes, the emulator restarted during the run.
 SYS_PID=$(adb shell pidof system_server | tr -d '\r')
 adb logcat -c
+if [ -n "$MAKER" ]; then
+  set +x
+  fail=0
+  problem() { echo "::error::$1"; fail=1; }
+  # The service must be on, or "no run started" would prove nothing.
+  grep -q "Bound services:{Service\[label=UpDroid" $OUT/a11y.txt \
+    || problem "the accessibility service wasn't bound, so the check proves nothing"
+  # Ask for a run through the debug hook; the service should refuse it.
+  adb shell am start -W -n app.updroid/.MainActivity --es maker "$MAKER" --ez autorun true
+  sleep 20
+  adb exec-out screencap -p > $OUT/shot-other-maker.png
+  adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tee $OUT/activities.txt
+  grep -q 'app\.updroid/' $OUT/activities.txt || problem "UpDroid isn't in front: something opened another screen"
+  adb shell run-as app.updroid cat shared_prefs/updroid.xml > $OUT/prefs.xml 2>/dev/null || true
+  grep -q "test.maker\">$MAKER<" $OUT/prefs.xml || problem "the pretend maker wasn't saved"
+  grep -q 'run.time' $OUT/prefs.xml && problem "a Check All run started"
+  adb logcat -d -s UpDroid > $OUT/updroid-log.txt
+  # Run report lines are the only things UpDroid logs at Info.
+  grep -q -E ' I UpDroid *:|^I/UpDroid' $OUT/updroid-log.txt && problem "UpDroid logged a run (see updroid-log.txt)"
+  # Read the screen's text last: uiautomator switches the service off.
+  adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui.xml
+  grep -q 'Pixel Only for Now' $OUT/ui.xml || problem "the screen doesn't say Pixel Only for Now"
+  grep -q 'Check All' $OUT/ui.xml && problem "the screen still shows Check All"
+  adb logcat -d -b crash > $OUT/crash.txt; cat $OUT/crash.txt
+  grep -qi 'app\.updroid' $OUT/crash.txt && problem "UpDroid crashed (see crash.txt)"
+  # Back to the real maker, so nothing else on this emulator is affected.
+  adb shell am start -W -n app.updroid/.MainActivity --es maker ""
+  exit $fail
+fi
 if [ "$RELEASE" = 1 ]; then
   adb shell am start -W -n app.updroid/.MainActivity
   sleep 3

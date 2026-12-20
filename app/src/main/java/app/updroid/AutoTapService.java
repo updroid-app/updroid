@@ -107,7 +107,7 @@ public class AutoTapService extends AccessibilityService {
     static boolean startRun() {
         // Pixel only for now: the app hides Check All elsewhere, and this
         // holds even if something calls it anyway.
-        if (instance == null || !Maker.supported(android.os.Build.MANUFACTURER)) return false;
+        if (instance == null || !Maker.supported(Phone.maker())) return false;
         instance.begin();
         return true;
     }
@@ -119,7 +119,7 @@ public class AutoTapService extends AccessibilityService {
      */
     static boolean startOne(String spotId) {
         if (instance == null || instance.running
-                || !Maker.supported(android.os.Build.MANUFACTURER)) return false;
+                || !Maker.supported(Phone.maker())) return false;
         for (Spots.Spot s : Spots.all()) {
             if (s.id.equals(spotId)) {
                 List<Spots.Spot> one = new ArrayList<>();
@@ -137,6 +137,7 @@ public class AutoTapService extends AccessibilityService {
 
     @Override
     protected void onServiceConnected() {
+        Phone.load(this);
         instance = this;
         overlay = new Overlay(this, () -> finish(false));
         listen(false);
@@ -860,7 +861,7 @@ public class AutoTapService extends AccessibilityService {
         AccessibilityNodeInfo target = clickTarget(n);
         if (target == null || !target.isEnabled()) return false;
         // System update labels are Pixel's: on other makers "Install now" can restart at once.
-        if (spot.wifiOnly && !Maker.pressesSystemInstall(android.os.Build.MANUFACTURER)) {
+        if (spot.wifiOnly && !Maker.pressesSystemInstall(Phone.maker())) {
             if (!wifiNoted) log("update found; not a Pixel, so installing it is left to you");
             wifiNoted = true;
             return false;
@@ -893,7 +894,7 @@ public class AutoTapService extends AccessibilityService {
         // On another maker's own page, only after UpDroid's check ran there: Samsung's
         // check is itself a "Download and install" row.
         List<String> labels = new java.util.ArrayList<>(spot.pending);
-        if (!installStarted && Maker.installMeansWaiting(android.os.Build.MANUFACTURER, spot.makerPage, checkPressed)) {
+        if (!installStarted && Maker.installMeansWaiting(Phone.maker(), spot.makerPage, checkPressed)) {
             labels.addAll(spot.install);
         }
         if (labels.isEmpty()) return null;
@@ -985,7 +986,7 @@ public class AutoTapService extends AccessibilityService {
                         AccessibilityNodeInfo t = b == null ? null : clickTarget(b);
                         if (t != null && t.isEnabled()) result = label(b);
                     }
-                    if (result != null && !Maker.trustsButtonResult(android.os.Build.MANUFACTURER, spot.makerPage)) {
+                    if (result != null && !Maker.trustsButtonResult(Phone.maker(), spot.makerPage)) {
                         // On another maker's page that's no proof of "up to date": an update may be waiting.
                         log("check finished, but this phone's result isn't one UpDroid knows");
                         fail(spot, "result unknown");
