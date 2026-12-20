@@ -2,7 +2,7 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
-## 1.0 (date set at release)
+## 1.0 (2026-12-19)
 
 - UpDroid is open source under the MIT license. The README says what UpDroid reads and keeps (Privacy), and how to ask a question, report a bug, or suggest an idea (Help and feedback).
 - Only releases are signed with UpDroid's key. Pull requests and other test builds are signed with a throwaway key, and Gradle and its plugins never run where the real one is.
