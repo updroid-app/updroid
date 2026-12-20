@@ -1,0 +1,27 @@
+name: Idea
+description: Suggest a change or a new feature
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        UpDroid is deliberately small: one screen and one button. [CONTRIBUTING.md](https://github.com/updroid-app/updroid/blob/main/CONTRIBUTING.md) says why, and how an agreed idea can become a pull request.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What were you trying to do, and what got in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How could UpDroid help? Optional.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send
+      options:
+        - label: I checked that this hasn't been suggested already.
+          required: true

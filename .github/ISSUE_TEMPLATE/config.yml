@@ -1,0 +1,3 @@
+# The choice screen shown when someone opens a new issue: the forms in this folder, with blank issues off.
+# GitHub adds "Report a security vulnerability" by itself once private reporting is on.
+blank_issues_enabled: false

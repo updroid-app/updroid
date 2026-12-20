@@ -1,0 +1,29 @@
+# Security
+
+## Reporting a problem
+
+If you find a security problem in UpDroid, please report it privately: open the repository's **Security** tab and choose **Report a vulnerability**. Please don't open a public issue for it.
+
+Include what you found, how to reproduce it, and which version of UpDroid, which phone, and which Android version you used. You'll get an answer as soon as possible; a fix ships in the next release, and the release notes say what was fixed.
+
+## What counts
+
+UpDroid is a small Android app that opens a Pixel's update pages and presses their check and install buttons with an accessibility service. These would be security problems:
+
+- UpDroid presses anything outside the update pages it opened (or the Google update apps and installers they hand off to), or presses anything when no Check All run is going.
+- UpDroid presses a restart button.
+- Text on a screen makes UpDroid run code, crash in a way someone could cause on purpose, or press something other than a check, install, or update button.
+- UpDroid sends data anywhere, or keeps more on the phone than its short run report.
+- An APK on the releases page isn't signed with UpDroid's key, or doesn't match its `SHA256SUMS` file.
+
+## Supported versions
+
+Only the latest release gets fixes. Updating to it is the way to get them.
+
+## How UpDroid limits the damage
+
+- UpDroid has no internet permission, so it can't send anything off the phone.
+- Its accessibility service gets screen events only during a Check All run you start. Between runs they're switched off.
+- During a run it presses only in the app an update page opened, never on the home screen or the taskbar, and never a restart button. If another app comes to the front, it stops pressing and leaves that row to you.
+- The run report stays on the phone, leaves out your Play account's email, and leaves it only if you share it yourself. UpDroid's data isn't backed up to the cloud.
+- Every release is signed with the same key, checked against that key's certificate before it's published, and comes with a `SHA256SUMS` file.

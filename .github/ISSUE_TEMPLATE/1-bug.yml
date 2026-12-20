@@ -1,0 +1,67 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: UpDroid version
+      description: Settings > Apps > UpDroid, at the bottom.
+      placeholder: "1.0"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      description: Settings > About phone.
+      placeholder: "Pixel 9, Android 16"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Phone language
+      # Not required: GitHub preselects the first option of a required dropdown.
+      options:
+        - English
+        - Spanish
+        - Other
+  - type: dropdown
+    id: row
+    attributes:
+      label: Where
+      description: Optional.
+      options:
+        - System Update
+        - Google Play System Update
+        - Google System Services
+        - Play Store
+        - App Updates
+        - Setup (turning on auto-tap)
+        - Somewhere else
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Steps that make it happen again help most.
+      placeholder: |
+        1. Tapped Check All
+        2. The Play Store row turned red
+        Expected: ...
+        Instead: ...
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Run report
+      description: "Optional. Long-press the UpDroid title and share the report. Issues are public: read it before you paste it."
+      render: text
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send
+      options:
+        - label: I checked that this isn't already reported.
+          required: true

@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.release-folder
+*.keystore
+*.jks
+CLAUDE.local.md
+HANDOFF.md
+.claude/

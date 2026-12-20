@@ -1,0 +1,86 @@
+# UpDroid
+
+One screen for every update spot on a Pixel, and a **Check All** button that goes
+through them for you:
+
+1. System update
+2. Google Play system update
+3. Google system services
+4. Play Store (updating the Play Store app itself)
+5. App updates
+
+**Check All** opens each page in turn and presses its check button, using an
+accessibility service. It only does this during a run you start. When a check finds
+an update, it starts installing it, including components listed under
+System services > "Available updates" (it opens each one's Play page and taps Update). System updates
+download only on an unmetered network (usually Wi-Fi). It never restarts the phone: if a restart is
+needed, it leaves that to you.
+
+When a page didn't work out, its row turns red ("Needs you") with the path to tap.
+Tap any row to open that page as a shortcut (UpDroid taps through menus where there's no
+direct link, such as Play Store > About). Rows never run a check; only Check All does.
+
+UpDroid has no internet permission: nothing leaves the phone (see [Privacy](#privacy)).
+It understands English and Spanish pages; in other languages every row ends as "Needs you".
+
+UpDroid needs Android 13 or later.
+
+## Getting it on your phone
+
+### Option A: Download a release
+1. On your phone, open the [**latest** release](https://github.com/updroid-app/updroid/releases/tag/latest)
+   and download **UpDroid.apk**. (The [releases list](https://github.com/updroid-app/updroid/releases)
+   has every version, and [CHANGELOG.md](CHANGELOG.md) says what changed.)
+2. Tap the `.apk`, allow installs from that app when asked, then **Install**.
+   If Play Protect warns, tap **More details > Install anyway**.
+
+GitHub builds and tests UpDroid on every change (the **Actions** tab) and publishes it when a
+version is tagged. Each release has a `SHA256SUMS` file to check the download against.
+
+### Option B: Android Studio on your computer
+1. Install Android Studio and open this folder with **File > Open**.
+2. On the phone: Settings > About phone > tap **Build number** 7 times, then
+   Settings > System > Developer options > turn on **USB debugging**.
+3. Plug the phone in, pick it at the top of Android Studio, and press ▶ Run.
+
+A build from Android Studio is signed with a different key than the released APK, so it won't
+install over a released UpDroid (uninstall that first), and vice versa.
+
+## One-time setup for auto-tap
+Android locks the accessibility switch for apps installed outside the Play Store, so:
+1. Open UpDroid and tap **Turn On Auto-Tap**, then **Open Accessibility**. Tap UpDroid and try to
+   switch it on. Android shows a "Restricted setting" popup; tap OK. (This step is what makes the
+   next option appear.)
+2. Go to Settings > Apps > UpDroid, tap **⋮** (top right) > **Allow restricted settings**,
+   and confirm with your fingerprint or PIN.
+3. Go back to Accessibility > UpDroid and switch it on.
+
+## Before a Play Store release
+Released builds are the **sideload** flavor. A Play release needs more than a build:
+- Build the **play** flavor (`./gradlew bundlePlayRelease`). It drops `QUERY_ALL_PACKAGES` and
+  `isAccessibilityTool`, which Play restricts, and sees only the System services components it lists.
+  It is not equivalent and is untested: without `isAccessibilityTool`, Android hid the System
+  update and Play system update pages from UpDroid (seen on 0.8), so those rows may fail.
+- Sign it with a new upload key (Play App Signing), as an AAB, not an APK.
+- Raise `targetSdk` to the level Play requires at the time.
+- Give test builds an `applicationIdSuffix ".dev"` so they don't clash with the Play install.
+- Play's accessibility-service declaration and a prominent disclosure for auto-tap are required.
+
+## Privacy
+- UpDroid has no internet permission, so it can't send anything anywhere. It has no ads,
+  analytics, or accounts.
+- Its accessibility service reads the update pages' buttons and texts only during a Check All run
+  you start. Between runs it gets no screen events at all.
+- It keeps a short report of the last run (and of the last row tap) on the phone: the UpDroid and Android versions, the phone
+  model and language, the steps it took, and the button labels it saw on the update pages (which can
+  name apps or components waiting for an update). The report leaves out your Play account's email. It
+  leaves the phone only if you long-press the title and share it yourself.
+- Its data isn't backed up to the cloud, and uninstalling UpDroid deletes it.
+
+## Help and feedback
+Questions, bug reports, and ideas are welcome as [issues](https://github.com/updroid-app/updroid/issues);
+[CONTRIBUTING.md](CONTRIBUTING.md) says how. Please report security problems privately, as
+[SECURITY.md](SECURITY.md) explains.
+
+## License
+UpDroid is under the [MIT license](LICENSE).

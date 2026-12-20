@@ -1,0 +1,51 @@
+# Changelog
+
+What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
+
+## 1.0 (date set at release)
+
+- UpDroid is open source under the MIT license. The README says what UpDroid reads and keeps (Privacy), and how to ask a question, report a bug, or suggest an idea (Help and feedback).
+- Only releases are signed with UpDroid's key. Pull requests and other test builds are signed with a throwaway key, and Gradle and its plugins never run where the real one is.
+- UpDroid's screens, the setup steps, and the progress card shown during Check All are rebuilt with Jetpack Compose, Google's current way to make Android screens. They look nearly the same and work the same.
+
+## 0.52 (2026-12-18)
+
+- If another app flashes up while a page is opening and then goes away, the check carries on instead of giving up.
+- All of UpDroid's own text is ready for translation.
+- Each check waits for the right page to open: if another app pops up first (a call, say), UpDroid never presses in that app, and the row says "Needs you" if the page doesn't show.
+- A hand-off between Google's update pages (Settings to Play services, say) may now take up to 15 seconds instead of 5 before the check gives up.
+- If the Play Store isn't signed in to a Google account, UpDroid doesn't press anything on its sign-in page, and the row says "Sign in to Play".
+
+## 0.51 (2026-12-18)
+
+- A system update that's already offered is installed on every run, not only the first.
+- A check that never shows a result now says "Needs you" instead of getting a green tick.
+- A screen that changes while it's being read no longer stops the run.
+- UpDroid presses only in the app it opened: if you switch apps during a run, it stops pressing and leaves that row to you.
+- Pressing "Update all" counts as started right away, without a long wait.
+- A page that's already downloading or installing an update says "Update Started".
+- When a restart is all that's left, the row says so.
+- Row taps are ignored while Check All runs.
+- The run report leaves out your Play account's email, and lists no on-screen labels while account details are showing.
+- The app's data isn't backed up to the cloud.
+- Releases come with a SHA256SUMS file, and are published only from main after the emulator test passes.
+- UpDroid asks for screen events only during a run, and it no longer asks for view IDs.
+- The Back gesture on the setup screen returns to the main screen again on Android 16 and up.
+- On phones not made by Google, UpDroid finds system updates but leaves installing them to you.
+- Play Store opens straight from its launcher, skipping a route that never works.
+- TalkBack announces Check All, the rows, and the setup buttons as buttons, and the setup back arrow as "Back".
+- Right after an update or restart, the main screen switches to Check All as soon as auto-tap connects, without reopening the app.
+- Built for Android 17 (target SDK 37) with the current Android build tools. UpDroid now needs Android 13 or later.
+- On a tablet, an unfolded phone or in landscape, the main screen stays centered instead of stretching edge to edge.
+- The progress card shows up to two lines, so long statuses fit at large text sizes.
+- UpDroid never presses icons on the home screen or the taskbar.
+- After UpDroid opens a page, only Google's update apps and installers can take over from it, and a hand-off is timed from when the page appeared.
+- The run report starts with the exact build it came from.
+- The release APK is shrunk and optimized.
+
+## 0.50 (2026-12-18)
+
+- Check All goes through the whole System services list, stops if it can't tell where it is, and matches install buttons by their exact label.
+- A component whose Update was just pressed isn't opened again.
+- The screen stays on during a run.
+- Play Store self-updates and app updates count as started once Update is pressed.

@@ -1,0 +1,88 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace 'app.updroid'
+    // API 37, minor release 1: Compose 1.13 needs at least 37.1. Still Android 17.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+
+    defaultConfig {
+        applicationId 'app.updroid'
+        minSdk 33
+        targetSdk 37
+        versionCode 100
+        versionName '1.0'
+        // The commit CI built from, so a run's log can be matched to its code.
+        buildConfigField 'String', 'COMMIT', "\"${(System.getenv('GITHUB_SHA') ?: 'local').take(7)}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+        compose true
+    }
+
+    // The key is not in the repo. Given a keystore path and password in env vars,
+    // Gradle signs the release APK with it; without them the APK is left unsigned.
+    // CI never passes them: it builds unsigned and signs afterwards with apksigner,
+    // so Gradle and its plugins never see the key.
+    def ksPath = System.getenv('UPDROID_KEYSTORE')
+    def ksPass = System.getenv('UPDROID_KEYSTORE_PASSWORD')
+    def ksAlias = System.getenv('UPDROID_KEY_ALIAS') ?: 'updroid'
+    // A PKCS12 store uses one password; a JKS key may have its own.
+    def keyPass = System.getenv('UPDROID_KEY_PASSWORD') ?: ksPass
+    def hasKey = ksPath && ksPass && file(ksPath).exists()
+
+    signingConfigs {
+        updroid {
+            if (hasKey) {
+                storeFile file(ksPath)
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword keyPass
+            }
+        }
+    }
+
+    // sideload: what releases ship (sees every app, to match System services
+    // names). play: a Play Store build, without QUERY_ALL_PACKAGES or
+    // isAccessibilityTool, which Play restricts; it sees only the components it lists.
+    flavorDimensions 'store'
+    productFlavors {
+        sideload { dimension 'store' }
+        play { dimension 'store' }
+    }
+
+    buildTypes {
+        release {
+            // R8 shrinks and optimizes the release build. The service and the
+            // activity are entry points from the manifest; nothing is loaded by
+            // reflection, so no keep rules are needed. proguard-rules.pro only turns off
+            // renaming, so error lines in run reports stay readable.
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasKey) signingConfig signingConfigs.updroid
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // All UI (both screens and the progress card) is Compose with Material 3.
+    // The BOM pins matching versions (2026.12.00: Compose 1.13.1, Material 3 1.5.0).
+    implementation platform('androidx.compose:compose-bom:2026.12.00')
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+}

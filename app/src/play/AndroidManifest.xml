@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Play restricts QUERY_ALL_PACKAGES: list the System services components instead. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
+    <queries>
+        <package android:name="com.google.android.webview" />
+        <package android:name="com.android.chrome" />
+        <package android:name="com.google.android.trichromelibrary" />
+        <package android:name="com.google.android.contactkeys" />
+        <package android:name="com.google.android.as" />
+        <package android:name="com.google.android.apps.scone" />
+        <package android:name="com.google.ar.core" />
+    </queries>
+</manifest>

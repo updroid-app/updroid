@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">UpDroid</string>
+    <string name="autotap_summary">Checks for updates and starts installing them when you tap Check All</string>
+    <string name="autotap_description">UpDroid uses this only while a check you started is running. It opens each update page and presses its check button. When a check finds an update, it presses that update\'s install or Update button (on mobile data it leaves system updates for Wi-Fi). It never restarts your phone, and it does nothing at any other time.</string>
+
+
+    <!-- Main screen -->
+    <string name="check_all">Check All</string>
+    <string name="checking_tap_to_stop">Checking…  Tap to Stop</string>
+    <string name="turn_on_autotap">Turn On Auto-Tap</string>
+    <string name="couldnt_open">Couldn\'t open %1$s</string>
+    <string name="run_check_all_first">Run Check All first</string>
+    <string name="share_report">Share Report</string>
+    <string name="report_subject">UpDroid report</string>
+
+    <!-- Setup screen -->
+    <string name="back">Back</string>
+    <string name="step1_title">Try Turning On UpDroid</string>
+    <string name="step1_path">UpDroid  ›  On  ›  OK</string>
+    <string name="step2_title">Allow Restricted Settings</string>
+    <string name="step2_path">⋮  ›  Allow restricted settings</string>
+    <string name="step3_title">Turn On UpDroid</string>
+    <string name="step3_path">UpDroid  ›  On</string>
+    <string name="open_accessibility">Open Accessibility</string>
+    <string name="open_app_info">Open App Info</string>
+
+    <!-- Progress card -->
+    <string name="stop">Stop</string>
+
+    <string name="opening">Opening</string>
+    <string name="waiting">Waiting</string>
+
+    <!-- Spots: the row titles, and the path to do each by hand -->
+    <string name="spot_system">System Update</string>
+    <string name="spot_mainline">Google Play System Update</string>
+    <string name="spot_services">Google System Services</string>
+    <string name="spot_playstore">Play Store</string>
+    <string name="spot_apps">App Updates</string>
+    <string name="hint_system">Tap Check for update</string>
+    <string name="hint_mainline">System › Software updates › Google Play system update</string>
+    <string name="hint_services">All services › System services</string>
+    <string name="hint_playstore">Profile › Settings › About › Update Play Store</string>
+    <string name="hint_apps">Profile › Manage apps &amp; device › All apps up to date › Check for updates</string>
+
+    <!-- Row status words -->
+    <string name="never_checked">Never checked</string>
+    <string name="just_now">Just now</string>
+    <string name="needs_you">Needs you</string>
+    <string name="sign_in_to_play">Sign in to Play</string>
+    <string name="update_waiting">Update Waiting</string>
+    <string name="restart_to_finish">Restart to finish</string>
+    <string name="update_started">Update Started</string>
+    <string name="updating_in_background">Updating in Background</string>
+</resources>

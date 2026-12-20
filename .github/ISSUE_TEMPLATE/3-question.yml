@@ -1,0 +1,38 @@
+name: Question
+description: Ask how something works
+title: "Question: "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Many answers are already in the [README](https://github.com/updroid-app/updroid/blob/main/README.md). For example:
+        - [Getting it on your phone](https://github.com/updroid-app/updroid/blob/main/README.md#getting-it-on-your-phone): downloading and installing UpDroid
+        - [One-time setup for auto-tap](https://github.com/updroid-app/updroid/blob/main/README.md#one-time-setup-for-auto-tap): why Android asks for "Allow restricted settings"
+        - [Privacy](https://github.com/updroid-app/updroid/blob/main/README.md#privacy): what UpDroid reads and keeps
+  - type: checkboxes
+    id: readme
+    attributes:
+      label: The README
+      options:
+        - label: I looked in the README and didn't find an answer.
+          required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What would you like to know? If it's about something on screen, say what you did and where you got stuck.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Optional. Settings > Apps > UpDroid, at the bottom.
+      placeholder: "1.0"
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      description: Optional.
+      placeholder: "Pixel 9, Android 16"

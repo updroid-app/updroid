@@ -1,0 +1,23 @@
+# Keeps UpDroid's Gradle dependencies and the GitHub Actions in .github/workflows current:
+# Dependabot opens a pull request when a new version is out, and the Build workflow checks
+# that the app still builds and runs. Each ecosystem comes as one grouped pull request.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The Compose compiler plugin must match the Kotlin built into AGP, which Dependabot
+      # can't see. Raise it by hand together with AGP.
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose*"
+    groups:
+      gradle:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

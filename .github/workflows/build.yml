@@ -1,0 +1,239 @@
+name: Build APK
+
+# Minutes are limited (2,000 a month), so the emulator jobs, the costly part, run
+# only for pull requests, version tags and manual runs. A push to main builds and tests.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or PR cancels the older run. Tag runs always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+# Every job reads only. The publish job alone may write, and only for a pushed tag.
+permissions:
+  contents: read
+
+env:
+  # Certificate of the UpDroid release key (from 0.23 on).
+  EXPECTED_SHA256: 79bccd7035dfe0eb1cfb88dde675d001bf4b31ce49230a9d0f87cfe56ad8f04d
+
+jobs:
+  build:
+    # No secrets in this job: Gradle and its plugins never run on a machine with the key.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      # The wrapper jar is a binary no diff can show: check it is one Gradle published.
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build
+        # Without a key the release APK comes out unsigned; the sign job signs it.
+        run: |
+          chmod +x gradlew
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ./gradlew --no-daemon testSideloadDebugUnitTest lintSideloadRelease assembleSideloadRelease assemblePlayDebug
+      - name: Show lint findings
+        if: always()
+        run: cat app/build/intermediates/lint_intermediate_text_report/sideloadRelease/*/lint-results-sideloadRelease.txt 2>/dev/null || echo "No lint report"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: UpDroid-unsigned
+          path: app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
+          retention-days: 1
+
+  sign:
+    # A fresh machine that never checks out or runs the project's code: only the
+    # Android SDK's own zipalign and apksigner run next to the key.
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      # The real key signs only pushed v* tags. Pull requests (from forks and Dependabot
+      # too), pushes to main and manual runs never get the signing secrets: they are
+      # signed with a throwaway test key, so the emulator jobs can still install the APK.
+      REAL_KEY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: UpDroid-unsigned, path: unsigned}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: '17'}
+      - name: Sign the APK
+        env:
+          # Empty unless REAL_KEY: other runs never read the secrets.
+          KEYSTORE_B64: ${{ env.REAL_KEY == 'true' && secrets.UPDROID_KEYSTORE_B64 || '' }}
+          KS_PASS: ${{ env.REAL_KEY == 'true' && secrets.UPDROID_KEYSTORE_PASSWORD || '' }}
+          KEY_PASS: ${{ env.REAL_KEY == 'true' && secrets.UPDROID_KEY_PASSWORD || '' }}
+        run: |
+          KS="$RUNNER_TEMP/updroid.keystore"
+          trap 'rm -f "$KS" "$RUNNER_TEMP/aligned.apk"' EXIT
+          if [ "$REAL_KEY" = true ]; then
+            if [ -z "$KEYSTORE_B64" ] || [ -z "$KS_PASS" ]; then
+              echo "::error::Signing secrets UPDROID_KEYSTORE_B64 / UPDROID_KEYSTORE_PASSWORD are missing"; exit 1
+            fi
+            echo "$KEYSTORE_B64" | base64 -d > "$KS"
+          else
+            # A new key for this run only, deleted at the end. Its APK can't install over a release.
+            echo "::notice::Not a release tag: signed with a throwaway test key, not the UpDroid key"
+            KS_PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$KS_PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$KS_PASS" -alias updroid \
+              -keyalg RSA -keysize 2048 -validity 2 -dname "CN=UpDroid test key"
+          fi
+          [ -s "$KS" ] || { echo "::error::No keystore to sign with"; exit 1; }
+          # A PKCS12 store uses one password; a JKS key may have its own.
+          export KS_PASS KEY_PASS="${KEY_PASS:-$KS_PASS}"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p signed
+          "$BT/zipalign" -P 16 -f 4 unsigned/app-sideload-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias updroid --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --out signed/app-sideload-release.apk "$RUNNER_TEMP/aligned.apk"
+      - name: Check the APK is signed with the UpDroid key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs signed/app-sideload-release.apk | tee certs.txt
+          # Only a test build may carry the throwaway key. A tag is always held to the real one.
+          if [ "$REAL_KEY" != true ] && [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            echo "Test build: throwaway key, not checked against the UpDroid certificate"; exit 0
+          fi
+          grep -qi "SHA-256 digest: $EXPECTED_SHA256" certs.txt || { echo "::error::APK signed with an unexpected key"; exit 1; }
+      # Unless REAL_KEY, the artifact is signed with that run's throwaway key.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: UpDroid-apk
+          path: signed/app-sideload-release.apk
+
+  emulator:
+    # phone: the usual run. min: the lowest Android UpDroid supports, with large
+    # text. tablet: a big screen, where Google's pages can show two panes.
+    # latest: the Android UpDroid targets (targetSdk 37). Google names Android 17
+    # images by point release (37.0, 37.1, 37.2); 37.2 is the newest stable.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: phone, api: 35, profile: '', font: '1.0'}
+          - {name: min, api: 33, profile: '', font: '1.3'}
+          - {name: tablet, api: 35, profile: pixel_tablet, font: '1.0'}
+          - {name: latest, api: '37.2', profile: '', font: '1.0'}
+    name: emulator (${{ matrix.name }})
+    # Not for a plain push to main: its PR already ran them, and its tag will again.
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: '17'}
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ./gradlew --no-daemon assembleSideloadDebug
+      # Android 17's emulator needs about 7.4 GB for its data partition, more than
+      # the runner has free; drop toolchains UpDroid never uses.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Check All on an emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis_playstore
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          # The default 2 GB left the tablet short of memory: Android restarted
+          # itself mid-run and adb dropped. The runner has 16 GB.
+          ram-size: 4096M
+          disable-animations: true
+          script: FONT_SCALE=${{ matrix.font }} bash .github/emulator-test.sh
+      # The results (report, screenshots, logs) are kept with the run.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: {name: 'emulator-out-${{ matrix.name }}', path: emulator-out}
+
+  emulator-release:
+    # The APK people install: shrunk by R8 and signed, so it has no test hook.
+    # The run starts from the Check All button, and the report is read from the log.
+    name: emulator (release APK)
+    needs: sign
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: UpDroid-apk, path: apk}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Check All on an emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis_playstore
+          arch: x86_64
+          ram-size: 4096M
+          disable-animations: true
+          script: RELEASE=1 APK=apk/app-sideload-release.apk bash .github/emulator-test.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: {name: emulator-out-release, path: emulator-out}
+
+  publish:
+    # Only a pushed version tag publishes, after the build and the emulator runs pass.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [sign, emulator, emulator-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # creates the release and replaces "latest"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: UpDroid-apk, path: apk}
+      # Checked again here, so nothing but the real key's APK can ever be published.
+      - name: Check the APK is signed with the UpDroid key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs apk/app-sideload-release.apk | tee certs.txt
+          grep -qi "SHA-256 digest: $EXPECTED_SHA256" certs.txt || { echo "::error::Not signed with the UpDroid key: nothing published"; exit 1; }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          VERSION=$(sed -n "s/.*versionName[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" app/build.gradle | head -1)
+          [ "v$VERSION" = "$TAG" ] || { echo "::error::Tag $TAG doesn't match versionName $VERSION"; exit 1; }
+          # The changelog section for this version becomes the release notes.
+          awk -v v="$VERSION" '
+            index($0, "## " v " ") == 1 || $0 == "## " v { on = 1; next }
+            on && /^## / { exit }
+            on { print }' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+          cp apk/app-sideload-release.apk "UpDroid-$VERSION.apk"
+          sha256sum "UpDroid-$VERSION.apk" > SHA256SUMS
+          gh release create "$TAG" "UpDroid-$VERSION.apk" SHA256SUMS --title "UpDroid $VERSION" --notes-file notes.md --verify-tag
+          # "latest" keeps one stable link for downloading on the phone.
+          cp "UpDroid-$VERSION.apk" UpDroid.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest UpDroid.apk --target "$GITHUB_SHA" --title "UpDroid (latest release)" --notes "UpDroid $VERSION. Tap UpDroid.apk below to download it on your phone." --latest=false

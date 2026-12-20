@@ -1,0 +1,502 @@
+package app.updroid
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.text.format.DateUtils
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+
+/**
+ * The UpDroid screen: five rows and a "Check All" button, and the auto-tap setup
+ * steps in its place until auto-tap is on. All drawn with Compose.
+ */
+class MainActivity : ComponentActivity() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var spots: List<Spots.Spot>
+    private lateinit var prefs: SharedPreferences
+    /** The setup steps are showing instead of the rows. */
+    private var showingSetup by mutableStateOf(false)
+
+    /** Bumped by [render]; the main screen reads it, so each bump redraws it. */
+    private var frame by mutableIntStateOf(0)
+    private var connectingSince = 0L
+
+    /** Back on the setup screen returns to the main screen; elsewhere Back works as usual. */
+    private val backFromSetup = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            showingSetup = false
+            render()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = getSharedPreferences(AutoTapService.PREFS, MODE_PRIVATE)
+        spots = Spots.all()
+        onBackPressedDispatcher.addCallback(this, backFromSetup)
+        setContent { Screen() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Test hook for the emulator check in CI (debug builds only).
+        val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable && intent.getBooleanExtra("autorun", false) && AutoTapService.isOn()) {
+            intent.removeExtra("autorun")
+            AutoTapService.startRun()
+        }
+        render()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    // ------------------------------------------------------------------
+
+    private fun render() {
+        handler.removeCallbacksAndMessages(null) // one refresh chain at a time
+        if (showingSetup && AutoTapService.isOn()) showingSetup = false // setup finished
+        backFromSetup.isEnabled = showingSetup
+        if (showingSetup) return
+        frame++
+
+        // During a run, and right after an install or reboot while Android is still
+        // connecting the service, refresh every second.
+        // Waiting for the connection stops after 30 s (the service can stay switched on
+        // in Settings but not running until it's toggled).
+        val connecting = !AutoTapService.isOn() && enabledInSettings()
+        if (!connecting) connectingSince = 0
+        else if (connectingSince == 0L) connectingSince = System.currentTimeMillis()
+        if (AutoTapService.isRunning()
+            || (connecting && System.currentTimeMillis() - connectingSince < 30_000)) {
+            handler.postDelayed({ render() }, 1000)
+        }
+    }
+
+    /** Auto-tap is switched on in Settings, though the service may not be connected yet. */
+    private fun enabledInSettings(): Boolean {
+        val on = Settings.Secure.getString(contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        return on != null && on.contains("$packageName/")
+    }
+
+    // ------------------------------------------------------------------
+    // The main screen
+    // ------------------------------------------------------------------
+
+    @Composable
+    private fun Screen() {
+        val p = Palette(isSystemInDarkTheme())
+        // The fonts the old Views screens used: the theme's text font, plain sans-serif
+        // for the title and sans-serif-medium for the button.
+        val fonts = remember {
+            Fonts(
+                body = FontFamily(TextView(this).typeface ?: android.graphics.Typeface.DEFAULT),
+                title = FontFamily(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)),
+                medium = FontFamily(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)),
+            )
+        }
+        // Built once per theme, not on every redraw.
+        val scheme = remember(p.dark) {
+            if (p.dark) {
+                darkColorScheme(primary = p.primary, onPrimary = p.onPrimary, background = p.bg,
+                    onBackground = p.fg, surface = p.surface, onSurface = p.fg)
+            } else {
+                lightColorScheme(primary = p.primary, onPrimary = p.onPrimary, background = p.bg,
+                    onBackground = p.fg, surface = p.surface, onSurface = p.fg)
+            }
+        }
+        MaterialTheme(colorScheme = scheme) {
+            Box(Modifier.fillMaxSize().background(p.bg)) {
+                Column(
+                    Modifier.fillMaxSize()
+                        // Insets first, so the scrolling area itself stays clear of the
+                        // status bar and the gesture bar and nothing scrolls under them.
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        // A fresh scroll position for each screen.
+                        .verticalScroll(key(showingSetup) { rememberScrollState() }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // On a tablet, an unfolded phone or in landscape, keep the content at
+                    // most 600 dp wide and centered rather than stretched edge to edge.
+                    Column(
+                        Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                            .padding(start = 16.dp, top = 32.dp, end = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.Top,
+                    ) {
+                        if (showingSetup) SetupContent(p, fonts) else MainContent(p, fonts)
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun MainContent(p: Palette, fonts: Fonts) {
+        @Suppress("UNUSED_VARIABLE") val drawn = frame // redraw on every render()
+        Title(p, fonts)
+        val now = System.currentTimeMillis()
+        spots.forEachIndexed { i, spot ->
+            SpotRow(spot, i == 0, i == spots.lastIndex, now, p, fonts)
+            if (i < spots.lastIndex) Spacer(Modifier.height(2.dp))
+        }
+        Spacer(Modifier.height(24.dp))
+        // The service state is read here, where each render() redraws, and passed
+        // in: Compose cannot see it change, so the button must get it as arguments.
+        MainButton(AutoTapService.isRunning(), AutoTapService.isOn(), p, fonts)
+    }
+
+    // ------------------------------------------------------------------
+    // Setup: the steps Android needs before auto-tap can work
+    // ------------------------------------------------------------------
+
+    @Composable
+    private fun SetupContent(p: Palette, fonts: Fonts) {
+        val backLabel = stringResource(R.string.back)
+        Text(
+            "\u2190",
+            style = TextStyle(fontSize = 26.sp, fontFamily = fonts.body, color = p.fg),
+            modifier = Modifier
+                .clickable(role = Role.Button) {
+                    showingSetup = false
+                    render()
+                }
+                .semantics { contentDescription = backLabel }
+                .padding(start = 8.dp, end = 8.dp, bottom = 16.dp),
+        )
+        Text(
+            stringResource(R.string.turn_on_autotap),
+            style = TextStyle(fontSize = 34.sp, fontFamily = fonts.title, color = p.fg),
+            modifier = Modifier.padding(start = 8.dp, bottom = 24.dp),
+        )
+        // Android only shows "Allow restricted settings" after you've tried
+        // to turn the service on once, so the steps go in this order.
+        SetupStep(1, R.string.step1_title, R.string.step1_path, R.string.open_accessibility,
+            first = true, last = false, p = p, fonts = fonts) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        Spacer(Modifier.height(2.dp))
+        SetupStep(2, R.string.step2_title, R.string.step2_path, R.string.open_app_info,
+            first = false, last = false, p = p, fonts = fonts) {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName")))
+        }
+        Spacer(Modifier.height(2.dp))
+        SetupStep(3, R.string.step3_title, R.string.step3_path, R.string.open_accessibility,
+            first = false, last = true, p = p, fonts = fonts) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+    }
+
+    @Composable
+    private fun SetupStep(n: Int, title: Int, path: Int, button: Int, first: Boolean, last: Boolean,
+                          p: Palette, fonts: Fonts, action: () -> Unit) {
+        val top = if (first) 24.dp else 6.dp
+        val bottom = if (last) 24.dp else 6.dp
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .background(p.surface)
+                .padding(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).background(p.iconBg, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Text(n.toString(),
+                        style = TextStyle(fontSize = 16.sp, fontFamily = fonts.medium, color = p.iconFg))
+                }
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text(stringResource(title),
+                        style = TextStyle(fontSize = 17.sp, fontFamily = fonts.body, color = p.fg))
+                    Text(stringResource(path),
+                        style = TextStyle(fontSize = 14.sp, fontFamily = fonts.body, color = p.muted))
+                }
+            }
+            Button(
+                onClick = action,
+                modifier = Modifier.padding(start = 56.dp, top = 12.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = p.primary, contentColor = p.onPrimary),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(button), style = TextStyle(fontSize = 15.sp, fontFamily = fonts.medium))
+            }
+        }
+    }
+
+    /** Long-press the title to share the last Check All report (and the last row tap's log). */
+    @Composable
+    private fun Title(p: Palette, fonts: Fonts) {
+        val haptics = LocalHapticFeedback.current
+        val shareLabel = stringResource(R.string.share_report)
+        Text(
+            stringResource(R.string.app_name),
+            style = TextStyle(fontSize = 34.sp, fontFamily = fonts.title, color = p.fg),
+            modifier = Modifier.fillMaxWidth()
+                .pointerInput(Unit) {
+                    detectTapGestures(onLongPress = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        shareReport()
+                    })
+                }
+                // TalkBack: double-tap and hold. Not a focus stop for the D-pad.
+                .semantics { onLongClick(label = shareLabel) { shareReport(); true } }
+                .padding(start = 8.dp, bottom = 24.dp),
+        )
+    }
+
+    @Composable
+    private fun SpotRow(spot: Spots.Spot, first: Boolean, last: Boolean, now: Long,
+                        p: Palette, fonts: Fonts) {
+        val top = if (first) 24.dp else 6.dp
+        val bottom = if (last) 24.dp else 6.dp
+        val record = record(spot)
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .background(p.surface)
+                // A row is a shortcut to its screen and never runs the check. With
+                // auto-tap on, screens with no direct link are reached by tapping
+                // through to them; without it, the closest link opens.
+                .clickable(role = Role.Button) {
+                    // During Check All, opening a page would land under the running check.
+                    if (!AutoTapService.isRunning() && !AutoTapService.startOne(spot.id)) {
+                        openManually(spot)
+                    }
+                }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(40.dp).background(p.iconBg, CircleShape),
+                contentAlignment = Alignment.Center) {
+                Icon(painterResource(spot.icon), contentDescription = null,
+                    modifier = Modifier.size(24.dp), tint = p.iconFg)
+            }
+            Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
+                Text(stringResource(spot.titleRes),
+                    style = TextStyle(fontSize = 17.sp, fontFamily = fonts.body, color = p.fg))
+                Text(status(spot, record, now),
+                    style = TextStyle(fontSize = 14.sp, fontFamily = fonts.body,
+                        color = if (Rows.warns(record)) p.warn else p.muted))
+            }
+            if (Rows.showsTick(record, now)) {
+                Icon(painterResource(R.drawable.ic_check), contentDescription = null,
+                    modifier = Modifier.size(22.dp), tint = p.good)
+            }
+        }
+    }
+
+    @Composable
+    private fun MainButton(running: Boolean, on: Boolean, p: Palette, fonts: Fonts) {
+        val label: Int
+        val onClick: () -> Unit
+        when {
+            running -> {
+                label = R.string.checking_tap_to_stop
+                onClick = {
+                    AutoTapService.stopRun()
+                    render()
+                }
+            }
+            on -> {
+                label = R.string.check_all
+                // Auto-tap may have been switched off since this was drawn: then just redraw.
+                onClick = { if (AutoTapService.isOn()) AutoTapService.startRun() else render() }
+            }
+            else -> {
+                label = R.string.turn_on_autotap
+                onClick = {
+                    showingSetup = true
+                    render()
+                }
+            }
+        }
+        Button(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (running) p.surface else p.primary,
+                contentColor = if (running) p.fg else p.onPrimary,
+            ),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 18.dp),
+        ) {
+            Text(stringResource(label), style = TextStyle(fontSize = 17.sp, fontFamily = fonts.medium))
+        }
+    }
+
+    private fun shareReport() {
+        var r = prefs.getString("report", null)
+        val row = prefs.getString("report.row", null)
+        if (row != null) r = (if (r == null) "" else "$r\n\n--- Last row tap ---\n") + row
+        if (r == null) {
+            Toast.makeText(this, R.string.run_check_all_first, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.report_subject))
+            .putExtra(Intent.EXTRA_TEXT, r)
+        startActivity(Intent.createChooser(send, getString(R.string.share_report)))
+    }
+
+    // ------------------------------------------------------------------
+    // What each row says (the wording itself is in Rows.kt)
+    // ------------------------------------------------------------------
+
+    /** The spot's last result, as the service saved it. */
+    private fun record(spot: Spots.Spot) = Rows.Record(
+        prefs.getLong(spot.id + ".time", 0),
+        prefs.getBoolean(spot.id + ".ok", false),
+        prefs.getString(spot.id + ".why", null),
+    )
+
+    private val words by lazy {
+        Rows.Words(getString(R.string.never_checked), getString(R.string.just_now),
+            getString(R.string.needs_you), getString(R.string.sign_in_to_play),
+            getString(R.string.update_waiting), getString(R.string.restart_to_finish),
+            getString(R.string.update_started), getString(R.string.updating_in_background))
+    }
+
+    /** "Android 17 (Nov 2026) • 5 min. ago" */
+    private fun status(spot: Spots.Spot, record: Rows.Record, now: Long): String =
+        Rows.status(record, version(spot), getString(spot.hintRes), now, { time ->
+            DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS,
+                DateUtils.FORMAT_ABBREV_RELATIVE).toString()
+        }, words)
+
+    /** The version to show for a row, or null when there's no single version. */
+    private fun version(spot: Spots.Spot): String? = when (spot.id) {
+        "system" -> Rows.systemVersion(Build.VERSION.RELEASE, Build.VERSION.SECURITY_PATCH, Locale.getDefault())
+        "mainline" -> Rows.monthYear(packageVersion("com.google.android.modulemetadata"), Locale.getDefault())
+        "playstore" -> Rows.playStoreVersion(packageVersion(Spots.PLAY_STORE))
+        else -> null
+    }
+
+    private fun packageVersion(pkg: String): String? = try {
+        packageManager.getPackageInfo(pkg, 0).versionName
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun openManually(spot: Spots.Spot) {
+        val learned = Spots.direct(this, spot)
+        if (learned != null) {
+            try {
+                startActivity(learned.addFlags(FRESH))
+                return
+            } catch (e: ActivityNotFoundException) {
+                Spots.forgetDirect(this, spot)
+            } catch (e: SecurityException) {
+                Spots.forgetDirect(this, spot)
+            }
+        }
+        for (r in spot.routes) {
+            try {
+                startActivity(Intent(r.intent).addFlags(FRESH))
+                if (!r.exact) Toast.makeText(this, spot.hintRes, Toast.LENGTH_LONG).show()
+                return
+            } catch (e: ActivityNotFoundException) {
+            } catch (e: SecurityException) {
+            }
+        }
+        Toast.makeText(this, getString(R.string.couldnt_open, getString(spot.titleRes)),
+            Toast.LENGTH_SHORT).show()
+    }
+
+    private companion object {
+        /** Open in a fresh task, so an app that's already open (Play Store) goes to the page asked for. */
+        const val FRESH = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+    }
+}
+
+private class Fonts(val body: FontFamily, val title: FontFamily, val medium: FontFamily)
+
+/** The screens' colors (the progress card has its own, in Overlay.kt). */
+private class Palette(val dark: Boolean) {
+    private fun pick(night: Long, day: Long) = Color(if (dark) night else day)
+    val bg = pick(0xFF111316, 0xFFF0F4F9)
+    val fg = pick(0xFFE3E3E6, 0xFF1B1B1F)
+    val muted = pick(0xFFA9ACB4, 0xFF5F6368)
+    val surface = pick(0xFF1E1F23, 0xFFFFFFFF)
+    val primary = pick(0xFFA8C7FA, 0xFF0B57D0)
+    val onPrimary = pick(0xFF062E6F, 0xFFFFFFFF)
+    val iconBg = pick(0xFF004A77, 0xFFD3E3FD)
+    val iconFg = pick(0xFFC2E7FF, 0xFF041E49)
+    val good = pick(0xFF6DD58C, 0xFF146C2E)
+    val warn = pick(0xFFFFB4AB, 0xFFB3261E)
+}
