@@ -105,7 +105,9 @@ public class AutoTapService extends AccessibilityService {
 
     /** Called by the app's "Check All" button. */
     static boolean startRun() {
-        if (instance == null) return false;
+        // Pixel only for now: the app hides Check All elsewhere, and this
+        // holds even if something calls it anyway.
+        if (instance == null || !Maker.supported(android.os.Build.MANUFACTURER)) return false;
         instance.begin();
         return true;
     }
@@ -116,7 +118,8 @@ public class AutoTapService extends AccessibilityService {
      * check; the user does that.
      */
     static boolean startOne(String spotId) {
-        if (instance == null || instance.running) return false;
+        if (instance == null || instance.running
+                || !Maker.supported(android.os.Build.MANUFACTURER)) return false;
         for (Spots.Spot s : Spots.all()) {
             if (s.id.equals(spotId)) {
                 List<Spots.Spot> one = new ArrayList<>();

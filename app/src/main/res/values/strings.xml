@@ -6,8 +6,9 @@
 
     <!-- Main screen -->
     <string name="check_all">Check All</string>
-    <!-- Shown under the title on phones not made by Google -->
-    <string name="other_maker_notice">Made for Pixel. On this phone, system updates are left to you.</string>
+    <!-- On phones not made by Google, the main screen shows only these -->
+    <string name="pixel_only_title">Pixel Only for Now</string>
+    <string name="pixel_only_body">UpDroid works on Pixel phones only. Support for other Android phones is coming.</string>
     <string name="checking_tap_to_stop">Checking…  Tap to Stop</string>
     <string name="turn_on_autotap">Turn On Auto-Tap</string>
     <string name="couldnt_open">Couldn\'t open %1$s</string>

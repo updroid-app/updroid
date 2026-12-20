@@ -61,8 +61,9 @@ class MakerTest {
     }
 
     @Test
-    fun noticeOnlyOnOtherMakers() {
-        assertFalse(Maker.showsNotice("Google"))
-        for (m in others) assertTrue("$m", Maker.showsNotice(m))
+    fun supportedOnlyOnGoogleMade() {
+        assertTrue(Maker.supported("Google"))
+        assertTrue(Maker.supported("google"))
+        for (m in others) assertFalse("$m", Maker.supported(m))
     }
 }

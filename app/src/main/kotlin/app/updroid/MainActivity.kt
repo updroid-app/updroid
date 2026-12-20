@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Test hook for the emulator check in CI (debug builds only).
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        if (debuggable && intent.getBooleanExtra("autorun", false) && AutoTapService.isOn()) {
+        if (debuggable && Maker.supported(Build.MANUFACTURER) && intent.getBooleanExtra("autorun", false) && AutoTapService.isOn()) {
             intent.removeExtra("autorun")
             AutoTapService.startRun()
         }
@@ -210,11 +210,9 @@ class MainActivity : ComponentActivity() {
     private fun MainContent(p: Palette, fonts: Fonts) {
         @Suppress("UNUSED_VARIABLE") val drawn = frame // redraw on every render()
         Title(p, fonts)
-        if (Maker.showsNotice(Build.MANUFACTURER)) {
-            // People who sideload from a link won't read the README: say it here.
-            Text(stringResource(R.string.other_maker_notice),
-                style = TextStyle(fontSize = 14.sp, fontFamily = fonts.body, color = p.muted),
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp))
+        if (!Maker.supported(Build.MANUFACTURER)) {
+            PixelOnly(p, fonts)
+            return
         }
         val now = System.currentTimeMillis()
         spots.forEachIndexed { i, spot ->
@@ -225,6 +223,18 @@ class MainActivity : ComponentActivity() {
         // The service state is read here, where each render() redraws, and passed
         // in: Compose cannot see it change, so the button must get it as arguments.
         MainButton(AutoTapService.isRunning(), AutoTapService.isOn(), p, fonts)
+    }
+
+    /** On a phone not made by Google, this is all UpDroid shows: no rows, no Check All, no setup. */
+    @Composable
+    private fun PixelOnly(p: Palette, fonts: Fonts) {
+        Column(Modifier.padding(start = 8.dp, top = 24.dp, end = 8.dp)) {
+            Text(stringResource(R.string.pixel_only_title),
+                style = TextStyle(fontSize = 22.sp, fontFamily = fonts.medium, color = p.fg),
+                modifier = Modifier.padding(bottom = 8.dp))
+            Text(stringResource(R.string.pixel_only_body),
+                style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = fonts.body, color = p.muted))
+        }
     }
 
     // ------------------------------------------------------------------

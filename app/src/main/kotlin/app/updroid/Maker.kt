@@ -53,7 +53,11 @@ object Maker {
     fun showsPixelHint(manufacturer: String?, systemSpot: Boolean): Boolean =
         !systemSpot || isGoogle(manufacturer)
 
-    /** The main screen says UpDroid is made for Pixel. */
+    /**
+     * UpDroid runs on this phone. On a phone not made by Google it shows only
+     * "Pixel Only for Now": no rows, no setup, and the service starts no run.
+     * The rules above stay for when other makers are supported.
+     */
     @JvmStatic
-    fun showsNotice(manufacturer: String?): Boolean = !isGoogle(manufacturer)
+    fun supported(manufacturer: String?): Boolean = isGoogle(manufacturer)
 }
