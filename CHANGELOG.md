@@ -4,6 +4,7 @@ What's new in each version of UpDroid. The section for a version becomes its rel
 
 ## Unreleased
 
+- UpDroid carries the code Google asks for to register it under Android developer verification, so it can install as an app from a verified developer.
 - Built with Kotlin 2.4.21 (was 2.2.10). Nothing changes on screen.
 
 ## 1.0 (2026-12-20)
