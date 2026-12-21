@@ -4,7 +4,7 @@ What's new in each version of UpDroid. The section for a version becomes its rel
 
 ## Unreleased
 
-- Built with Kotlin 2.5.0 (was 2.2.10). Nothing changes on screen.
+- Built with Kotlin 2.4.21 (was 2.2.10). Nothing changes on screen.
 
 ## 1.0 (2026-12-20)
 
