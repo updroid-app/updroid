@@ -1,6 +1,7 @@
 buildscript {
-    // AGP 9.5.3 builds in Kotlin 2.2.10; this line raises it. CodeQL reads Kotlin only below 2.4.30 for now (Google's "Migrate to
+    // AGP 9.5.3 builds in Kotlin 2.2.10; this line raises it (Google's "Migrate to
     // built-in Kotlin" override). Keep it equal to the Compose compiler plugin below.
+    // Stay below 2.4.30 until CodeQL can read newer Kotlin.
     dependencies { classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21' }
 }
 plugins {
