@@ -2,6 +2,10 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
+## Unreleased
+
+- Built with Kotlin 2.5.0 (was 2.2.10). Nothing changes on screen.
+
 ## 1.0 (2026-12-20)
 
 - UpDroid is Pixel only for now. On a phone from another maker it shows "Pixel Only for Now" and runs nothing.

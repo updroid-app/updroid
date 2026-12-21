@@ -7,11 +7,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    ignore:
-      # The Compose compiler plugin must match the Kotlin built into AGP, which Dependabot
-      # can't see. Raise it by hand together with AGP.
-      - dependency-name: "org.jetbrains.kotlin.plugin.compose*"
     groups:
+      # Kotlin (kotlin-gradle-plugin) and the Compose compiler plugin must carry the same
+      # version, so they always move together, in their own pull request.
+      kotlin:
+        patterns: ['org.jetbrains.kotlin*']
       gradle:
         patterns: ['*']
   - package-ecosystem: github-actions
