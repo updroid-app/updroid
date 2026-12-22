@@ -2,7 +2,7 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
-## Unreleased
+## 1.1 (2026-12-21)
 
 - UpDroid carries the code Google asks for to register it under Android developer verification, so it can install as an app from a verified developer.
 - Built with Kotlin 2.4.21 (was 2.2.10). Nothing changes on screen.
