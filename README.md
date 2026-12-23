@@ -40,6 +40,10 @@ Now" and does nothing else. Support for other Android phones is coming, Samsung 
 GitHub builds and tests UpDroid on every change (the **Actions** tab) and publishes it when a
 version is tagged. Each release has a `SHA256SUMS` file to check the download against.
 
+Releases after 1.1 also carry build provenance: signed proof that GitHub built the APK from this
+repository. To check a download with the [GitHub CLI](https://cli.github.com):
+`gh attestation verify UpDroid.apk --repo updroid-app/updroid`
+
 UpDroid (`app.updroid`) and its signing key are registered with Google under
 [Android developer verification](https://developer.android.com/developer-verification).
 

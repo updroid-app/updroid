@@ -2,6 +2,10 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
+## Unreleased
+
+- Each release now carries signed proof that GitHub built its APK from the public code. The README says how to check it.
+
 ## 1.1 (2026-12-21)
 
 - UpDroid carries the code Google asks for to register it under Android developer verification, so it can install as an app from a verified developer.
