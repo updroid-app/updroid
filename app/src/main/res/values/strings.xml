@@ -16,8 +16,8 @@
     <string name="checked">Checked</string>
     <string name="run_finished">Check All finished. Nothing needs you.</string>
     <plurals name="run_finished_need_you">
-        <item quantity="one">Check All finished. %1$d update needs you.</item>
-        <item quantity="other">Check All finished. %1$d updates need you.</item>
+        <item quantity="one">Check All finished. %1$d row needs you.</item>
+        <item quantity="other">Check All finished. %1$d rows need you.</item>
     </plurals>
     <string name="run_stopped">Check All stopped.</string>
     <string name="couldnt_open">Couldn\'t open %1$s</string>
