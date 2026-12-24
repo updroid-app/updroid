@@ -31,6 +31,11 @@ class EditionTest {
         assertFalse(Edition.asksAtStart(true, true))
     }
 
+    @Test fun onlyThePlayVersionLeavesUnmatchedComponentsToTheUser() {
+        assertTrue(Edition.unmatchedNeedsUser(true))
+        assertFalse(Edition.unmatchedNeedsUser(false))
+    }
+
     @Test fun playRowsNeverUseTheService() {
         assertFalse(Edition.rowsUseService(true))
         assertTrue(Edition.rowsUseService(false))

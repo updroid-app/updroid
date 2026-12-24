@@ -18,6 +18,14 @@ object Edition {
     @JvmStatic
     fun checks(play: Boolean, spotId: String): Boolean = !play || spotId !in LEFT_TO_USER
 
+    /**
+     * A System services component UpDroid can't match to an app needs the user. The
+     * GitHub version sees every app, so there Play is updating it in the background;
+     * the Play version sees only the components its manifest lists.
+     */
+    @JvmStatic
+    fun unmatchedNeedsUser(play: Boolean): Boolean = play
+
     /** Check All may run. [agreed] is the user's answer on the consent screen, null before any. */
     @JvmStatic
     fun mayRun(play: Boolean, agreed: Boolean?): Boolean = !play || agreed == true
