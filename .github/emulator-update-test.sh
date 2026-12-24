@@ -65,12 +65,20 @@ shows update-2-notes "Second test note."
 
 # Android logs what an app opens, with only the start of the address.
 press update-2-notes "Update"
-sleep 3
+# Chrome's first start can take a slow emulator a while: wait up to a minute for it.
+left=0
+for _ in $(seq 1 30); do
+  adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" > $OUT/update-3.txt
+  if [ -s $OUT/update-3.txt ] && ! grep -q 'app\.updroid/' $OUT/update-3.txt; then left=1; break; fi
+  sleep 2
+done
+cat $OUT/update-3.txt
+sleep 2
 adb exec-out screencap -p > $OUT/update-3-site.png
+adb logcat -d > $OUT/update-3-logcat.txt
 adb logcat -d -s ActivityTaskManager | grep 'START u0' | tee $OUT/update-3-opened.txt
 grep -q 'act=android.intent.action.VIEW dat=https://updroid.app/' $OUT/update-3-opened.txt || problem "Update didn't open updroid.app"
-adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | tee $OUT/update-3.txt
-grep -q 'app\.updroid/' $OUT/update-3.txt && problem "Update left UpDroid in front"
+[ $left = 1 ] || problem "nothing opened over UpDroid within a minute (see update-3-logcat.txt)"
 adb logcat -d -s UpDroid > $OUT/update-log.txt; cat $OUT/update-log.txt
 crashed
 exit $fail
