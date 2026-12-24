@@ -16,8 +16,8 @@ android {
         applicationId 'app.updroid'
         minSdk 33
         targetSdk 37
-        versionCode 103
-        versionName '1.3'
+        versionCode 104
+        versionName '1.4'
         // The commit CI built from, so a run's log can be matched to its code.
         buildConfigField 'String', 'COMMIT', "\"${(System.getenv('GITHUB_SHA') ?: 'local').take(7)}\""
     }
