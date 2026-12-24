@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -97,10 +96,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     private fun add() {
         val dark = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        val accent = Color(if (dark) 0xFF7CCB92 else 0xFF1A7F37)
-        val surface = Color(if (dark) 0xFF1E1F22 else 0xFFFFFFFF)
-        val fg = Color(if (dark) 0xFFE3E3E3 else 0xFF1F1F1F)
-        val muted = Color(if (dark) 0xFFC4C7C5 else 0xFF444746)
+        val p = Palette.of(c, dark)
         val body = FontFamily(TextView(c).typeface ?: android.graphics.Typeface.DEFAULT)
         val medium = FontFamily(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
         val stop = c.getString(R.string.stop)
@@ -113,7 +109,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
         val o = WindowOwner().also { owner = it }
 
         try {
-            addWindows(o, accent, surface, fg, muted, body, medium, stop, maxTitle)
+            addWindows(o, p, body, medium, stop, maxTitle)
         } catch (e: RuntimeException) {
             // A window the system refused: take down whatever was added and the
             // lifecycle, so nothing is left running and the next show() starts clean.
@@ -123,12 +119,11 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     }
 
     private fun addWindows(
-        o: WindowOwner, accent: Color, surface: Color, fg: Color, muted: Color,
-        body: FontFamily, medium: FontFamily, stop: String, maxTitle: Dp,
+        o: WindowOwner, p: Palette, body: FontFamily, medium: FontFamily, stop: String, maxTitle: Dp,
     ) {
         // Frame: an outline around the whole screen. It lets touches through.
         val f = composeView(o) {
-            Box(Modifier.fillMaxSize().border(4.dp, accent, RoundedCornerShape(28.dp)))
+            Box(Modifier.fillMaxSize().border(4.dp, p.line, RoundedCornerShape(28.dp)))
         }
         wm.addView(f, params(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
             // Keep the screen on during a run: waits for a check aren't user activity.
@@ -143,15 +138,15 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
         val box = composeView(o) {
             Row(
                 Modifier.shadow(6.dp, pill)
-                    .background(surface, pill)
-                    .border(2.dp, accent, pill)
+                    .background(p.surface, pill)
+                    .border(2.dp, p.line, pill)
                     .padding(start = 16.dp, top = 2.dp, end = 2.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(line1, style = TextStyle(fontSize = 13.sp, fontFamily = body, color = muted))
+                Text(line1, style = TextStyle(fontSize = 13.sp, fontFamily = body, color = p.muted))
                 // Two lines at most, so a long status still fits at large font sizes.
                 Text(line2,
-                    style = TextStyle(fontSize = 14.sp, fontFamily = medium, color = fg),
+                    style = TextStyle(fontSize = 14.sp, fontFamily = medium, color = p.fg),
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = maxTitle).padding(start = 8.dp))
                 Box(
@@ -166,7 +161,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
                         .semantics { contentDescription = stop },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("\u2715", style = TextStyle(fontSize = 16.sp, fontFamily = body, color = fg))
+                    Text("\u2715", style = TextStyle(fontSize = 16.sp, fontFamily = body, color = p.fg))
                 }
             }
         }

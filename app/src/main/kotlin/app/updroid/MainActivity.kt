@@ -45,9 +45,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,7 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -168,7 +167,16 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Screen() {
-        val p = Palette(isSystemInDarkTheme())
+        val dark = isSystemInDarkTheme()
+        // Built once per theme, not on every redraw. A new wallpaper restarts the activity.
+        val p = remember(dark) { Palette.of(this, dark) }
+        // Android 13 and 14 paint the bars themselves; from 15 on the screen shows through.
+        SideEffect {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = p.bg.toArgb()
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = p.bg.toArgb()
+        }
         // The fonts the old Views screens used: the theme's text font, plain sans-serif
         // for the title and sans-serif-medium for the button.
         val fonts = remember {
@@ -178,17 +186,7 @@ class MainActivity : ComponentActivity() {
                 medium = FontFamily(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)),
             )
         }
-        // Built once per theme, not on every redraw.
-        val scheme = remember(p.dark) {
-            if (p.dark) {
-                darkColorScheme(primary = p.primary, onPrimary = p.onPrimary, background = p.bg,
-                    onBackground = p.fg, surface = p.surface, onSurface = p.fg)
-            } else {
-                lightColorScheme(primary = p.primary, onPrimary = p.onPrimary, background = p.bg,
-                    onBackground = p.fg, surface = p.surface, onSurface = p.fg)
-            }
-        }
-        MaterialTheme(colorScheme = scheme) {
+        MaterialTheme(colorScheme = p.scheme) {
             Box(Modifier.fillMaxSize().background(p.bg)) {
                 Column(
                     Modifier.fillMaxSize()
@@ -314,7 +312,7 @@ class MainActivity : ComponentActivity() {
                 onClick = action,
                 modifier = Modifier.padding(start = 56.dp, top = 12.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = p.primary, contentColor = p.onPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = p.button, contentColor = p.onButton),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
             ) {
                 Text(stringResource(button), style = TextStyle(fontSize = 15.sp, fontFamily = fonts.medium))
@@ -414,8 +412,8 @@ class MainActivity : ComponentActivity() {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(32.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (running) p.surface else p.primary,
-                contentColor = if (running) p.fg else p.onPrimary,
+                containerColor = if (running) p.surface else p.button,
+                contentColor = if (running) p.fg else p.onButton,
             ),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 18.dp),
         ) {
@@ -509,18 +507,3 @@ class MainActivity : ComponentActivity() {
 }
 
 private class Fonts(val body: FontFamily, val title: FontFamily, val medium: FontFamily)
-
-/** The screens' colors (the progress card has its own, in Overlay.kt). */
-private class Palette(val dark: Boolean) {
-    private fun pick(night: Long, day: Long) = Color(if (dark) night else day)
-    val bg = pick(0xFF121412, 0xFFF7F9F6)
-    val fg = pick(0xFFE3E3E6, 0xFF1B1B1F)
-    val muted = pick(0xFFA9ACB4, 0xFF5F6368)
-    val surface = pick(0xFF1E1F23, 0xFFFFFFFF)
-    val primary = pick(0xFF1A7F37, 0xFF1A7F37)
-    val onPrimary = pick(0xFFFFFFFF, 0xFFFFFFFF)
-    val iconBg = pick(0xFF0F5223, 0xFFD0ECD6)
-    val iconFg = pick(0xFFB8F1C6, 0xFF0B4A1E)
-    val good = pick(0xFF6DD58C, 0xFF146C2E)
-    val warn = pick(0xFFFFB4AB, 0xFFB3261E)
-}

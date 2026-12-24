@@ -23,7 +23,8 @@ direct link, such as Play Store > About). Rows never run a check; only Check All
 UpDroid has no internet permission: nothing leaves the phone (see [Privacy](#privacy)).
 It understands English and Spanish pages; in other languages every row ends as "Needs you".
 
-UpDroid needs Android 13 or later.
+UpDroid needs Android 13 or later. Its colors follow your wallpaper (Material You), or are green on a phone
+without wallpaper colors.
 
 UpDroid works on Pixel phones only for now. On a phone from another maker it shows "Pixel Only for
 Now" and does nothing else. Support for other Android phones is coming, Samsung first.
