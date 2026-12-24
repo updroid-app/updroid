@@ -6,6 +6,7 @@ What's new in each version of UpDroid. The section for a version becomes its rel
 
 - UpDroid now follows your phone's wallpaper colors (Material You): the background, the buttons, the row icons, and the frame and progress card shown during Check All. On a phone without wallpaper colors, they are green.
 - The icon is green (it was purple).
+- On a phone from another maker, the "Pixel Only for Now" screen shows UpDroid's icon, with the text centered under it.
 - Each release now carries signed proof that GitHub built its APK from the public code. The README says how to check it.
 
 ## 1.1 (2026-12-21)

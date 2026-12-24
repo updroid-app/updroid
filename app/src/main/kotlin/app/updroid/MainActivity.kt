@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -68,6 +70,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
@@ -186,6 +189,8 @@ class MainActivity : ComponentActivity() {
                 medium = FontFamily(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)),
             )
         }
+        @Suppress("UNUSED_VARIABLE") val drawn = frame // the maker is known only once render() has run
+        val supported = Maker.supported(Phone.maker())
         MaterialTheme(colorScheme = p.scheme) {
             Box(Modifier.fillMaxSize().background(p.bg)) {
                 Column(
@@ -196,7 +201,12 @@ class MainActivity : ComponentActivity() {
                         // A fresh scroll position for each screen.
                         .verticalScroll(key(showingSetup) { rememberScrollState() }),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = if (supported) Arrangement.Top else Arrangement.Center,
                 ) {
+                    if (!supported) {
+                        PixelOnly(p, fonts)
+                        return@Column
+                    }
                     // On a tablet, an unfolded phone or in landscape, keep the content at
                     // most 600 dp wide and centered rather than stretched edge to edge.
                     Column(
@@ -215,10 +225,6 @@ class MainActivity : ComponentActivity() {
     private fun MainContent(p: Palette, fonts: Fonts) {
         @Suppress("UNUSED_VARIABLE") val drawn = frame // redraw on every render()
         Title(p, fonts)
-        if (!Maker.supported(Phone.maker())) {
-            PixelOnly(p, fonts)
-            return
-        }
         val now = System.currentTimeMillis()
         spots.forEachIndexed { i, spot ->
             SpotRow(spot, i == 0, i == spots.lastIndex, now, p, fonts)
@@ -233,12 +239,23 @@ class MainActivity : ComponentActivity() {
     /** On a phone not made by Google, this is all UpDroid shows: no rows, no Check All, no setup. */
     @Composable
     private fun PixelOnly(p: Palette, fonts: Fonts) {
-        Column(Modifier.padding(start = 8.dp, top = 24.dp, end = 8.dp)) {
+        Column(Modifier.widthIn(max = 400.dp).padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            // The launcher icon's two layers, cropped as a round launcher icon: the middle
+            // 72 of 108 units show.
+            Box(Modifier.size(112.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.ic_launcher_bg), contentDescription = null,
+                    modifier = Modifier.requiredSize(168.dp))
+                Image(painterResource(R.drawable.ic_launcher_fg), contentDescription = null,
+                    modifier = Modifier.requiredSize(168.dp))
+            }
             Text(stringResource(R.string.pixel_only_title),
-                style = TextStyle(fontSize = 22.sp, fontFamily = fonts.medium, color = p.fg),
-                modifier = Modifier.padding(bottom = 8.dp))
+                style = TextStyle(fontSize = 28.sp, fontFamily = fonts.title, color = p.fg,
+                    textAlign = TextAlign.Center),
+                modifier = Modifier.padding(top = 28.dp, bottom = 12.dp))
             Text(stringResource(R.string.pixel_only_body),
-                style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = fonts.body, color = p.muted))
+                style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = fonts.body,
+                    color = p.muted, textAlign = TextAlign.Center))
         }
     }
 
