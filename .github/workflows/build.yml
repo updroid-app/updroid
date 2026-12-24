@@ -151,14 +151,16 @@ jobs:
         run: |
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon assemble${{ matrix.build || 'SideloadDebug' }}
+          # Once more if it fails: a dependency download sometimes does.
+          ./gradlew --no-daemon assemble${{ matrix.build || 'SideloadDebug' }} || { sleep 20; ./gradlew --no-daemon assemble${{ matrix.build || 'SideloadDebug' }}; }
       - name: Build a newer APK to update to
         if: matrix.update
         run: |
           APK=app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
           cp "$APK" this.apk
           sed -i -E 's/^( *versionCode ).*/\19999/' app/build.gradle
-          ./gradlew --no-daemon assembleSideloadDebug
+          # Once more if it fails: a dependency download sometimes does.
+          ./gradlew --no-daemon assembleSideloadDebug || { sleep 20; ./gradlew --no-daemon assembleSideloadDebug; }
           cp "$APK" newer.apk
           cp this.apk "$APK"
           git checkout app/build.gradle
