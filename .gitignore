@@ -1,4 +1,6 @@
 .gradle/
+node_modules/
+_site/
 build/
 local.properties
 .idea/

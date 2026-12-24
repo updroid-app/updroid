@@ -1,0 +1,9 @@
+{
+  "name": "updroid-website",
+  "private": true,
+  "description": "Only for building UpDroid's website (scripts/build-site.mjs). The app doesn't use it.",
+  "license": "MIT",
+  "devDependencies": {
+    "marked": "18.4.4"
+  }
+}

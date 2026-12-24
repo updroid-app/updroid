@@ -1,6 +1,7 @@
 # Keeps UpDroid's Gradle dependencies and the GitHub Actions in .github/workflows current:
 # Dependabot opens a pull request when a new version is out, and the Build workflow checks
 # that the app still builds and runs. Each ecosystem comes as one grouped pull request.
+# marked (npm) only builds the website: the Website workflow checks the pages with it.
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -13,6 +14,13 @@ updates:
       kotlin:
         patterns: ['org.jetbrains.kotlin*']
       gradle:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
         patterns: ['*']
   - package-ecosystem: github-actions
     directory: /

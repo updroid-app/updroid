@@ -1,5 +1,7 @@
 # UpDroid
 
+Website: [updroid.app](https://updroid.app). The [user guide](docs/user-guide.md), [privacy policy](docs/privacy.md), and [support](docs/support.md) pages are in [docs/](docs/).
+
 One screen for every update spot on a Pixel, and a **Check All** button that goes
 through them for you:
 
@@ -78,6 +80,7 @@ Released builds are the **sideload** flavor. A Play release needs more than a bu
 - Play's accessibility-service declaration and a prominent disclosure for auto-tap are required.
 
 ## Privacy
+The full policy is [docs/privacy.md](docs/privacy.md).
 - UpDroid has no internet permission, so it can't send anything anywhere. It has no ads,
   analytics, or accounts.
 - Its accessibility service reads the update pages' buttons and texts only during a Check All run
