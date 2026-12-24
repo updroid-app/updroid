@@ -67,6 +67,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     private var line1 by mutableStateOf("")
     private var line2 by mutableStateOf("")
     private var spoken by mutableStateOf("")
+    private var nextSpoken = ""
     private val handler = Handler(Looper.getMainLooper())
 
     /** [say] is the same progress in words, for TalkBack: "2 of 5, Play Store". */
@@ -74,8 +75,11 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
         if (card == null) add()
         line1 = step
         line2 = title
-        // A moment later: a live region speaks when its words change, not when the card
-        // first appears, and the page that's opening would talk over it.
+        // Same step, new status (Waiting, say): once per step is enough.
+        if (say == nextSpoken) return
+        nextSpoken = say
+        // Later: a live region speaks when its words change, not when the card first
+        // appears, and a page cuts it off by opening (about a second after this).
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ spoken = say }, SPEAK_DELAY_MS)
     }
@@ -92,6 +96,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     fun hide() {
         handler.removeCallbacksAndMessages(null)
         spoken = ""
+        nextSpoken = ""
         // Separately, so a frame that's already gone doesn't leave the card on screen.
         try {
             frame?.let { wm.removeView(it) }
@@ -223,7 +228,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     private fun dp(v: Int): Int = Math.round(v * c.resources.displayMetrics.density)
 
     private companion object {
-        const val SPEAK_DELAY_MS = 700L
+        const val SPEAK_DELAY_MS = 1_800L
     }
 
     /** Lifecycle and saved state for the overlay's Compose views: resumed until [destroy]. */

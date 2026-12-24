@@ -163,4 +163,25 @@ grep -qi 'app\.updroid' $OUT/crash.txt && problem "UpDroid crashed (see crash.tx
 # (The saved report starts each line with a time; the log doesn't.)
 awk '/^( *[0-9.]+s  )?== System Update$/ {on=1; next} /^( *[0-9.]+s  )?== / {on=0} on' $OUT/report.txt \
   | grep -q 'check finished' || problem "System Update's check didn't finish"
+
+# Opening UpDroid from the home screen during a run stops the run. (Debug build only:
+# it needs the autorun hook. After everything above, as it replaces the saved report.)
+if [ "$RELEASE" != 1 ]; then
+  count() { adb logcat -d -s UpDroid:I | grep -c "$1"; }
+  pages=$(count 'on screen:'); stops=$(count 'stopped in')
+  adb shell am start -W -n app.updroid/.MainActivity --ez autorun true
+  for i in $(seq 1 20); do [ "$(count 'on screen:')" -gt "$pages" ] && break; sleep 1; done
+  # A slow emulator can open the run's next page over UpDroid: then try again.
+  for i in 1 2 3; do
+    adb shell input keyevent KEYCODE_HOME
+    sleep 1
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.updroid/.MainActivity
+    sleep 3
+    [ "$(count 'stopped in')" -gt "$stops" ] && break
+  done
+  adb logcat -d -s UpDroid > $OUT/updroid-log-stop.txt
+  adb exec-out screencap -p > $OUT/shot-stopped.png
+  [ "$(count 'stopped in')" -gt "$stops" ] || problem "opening UpDroid from the home screen didn't stop the run"
+  adb logcat -d -b crash | grep -qi 'app\.updroid' && problem "UpDroid crashed when opened during a run"
+fi
 exit $fail

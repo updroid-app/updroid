@@ -76,8 +76,7 @@ public class AutoTapService extends AccessibilityService {
     // the user switched to) is never pressed in.
     private final java.util.Set<String> spotPkgs = new java.util.HashSet<>();
     private long lastPressAt;     // when UpDroid last pressed something
-    private long lastBackAt;      // when UpDroid last pressed Back
-    private static final long OWN_BACK_MS = 3_000;
+    private final OpenedByUser openedByUser = new OpenedByUser();
     private static Boolean lastEnd;   // see takeEnd()
     private long foreignSince;    // when another app came to the front, 0 if it hasn't
     // A listed app this soon after a press is ours. The list is fixed, so a long
@@ -138,12 +137,9 @@ public class AutoTapService extends AccessibilityService {
         if (instance != null) instance.finish(false);
     }
 
-    /**
-     * UpDroid pressed Back itself a moment ago, which can bring UpDroid's own
-     * screen up in passing: that isn't the user opening it.
-     */
-    static boolean justWentBack() {
-        return instance != null && System.currentTimeMillis() - instance.lastBackAt < OWN_BACK_MS;
+    /** Asked by UpDroid's screen while it's in front: did the user open it during this run? */
+    static boolean userOpenedApp() {
+        return instance != null && instance.openedByUser.stopsRun(instance.running);
     }
 
     /** How the last Check All ended, for the main screen to say once: null, or whether it finished. */
@@ -190,8 +186,10 @@ public class AutoTapService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (!running) return;
+        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) noteFront(activePackage());
         // Remember which activity is on screen.
-        if (!running || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         if (event.getContentChangeTypes() != 0) return; // a pane change, not a new screen
         CharSequence pkg = event.getPackageName();
         CharSequence cls = event.getClassName();
@@ -202,6 +200,12 @@ public class AutoTapService extends AccessibilityService {
         if (c.startsWith("android.widget.") || c.startsWith("android.view.")
                 || isDialogClass(c) || c.startsWith("android.inputmethodservice.")) return;
         lastScreen = pkg + "/" + c;
+    }
+
+    /** Keeps track of whether the user went through the home screen or Recents: see OpenedByUser. */
+    private void noteFront(String pkg) {
+        if (pkg == null || "com.android.systemui".equals(pkg) || getPackageName().equals(pkg)) return;
+        openedByUser.appInFront(isLauncher(pkg));
     }
 
     /** A dialog over a screen, not a screen: Android's and androidx's dialog classes. */
@@ -234,6 +238,7 @@ public class AutoTapService extends AccessibilityService {
         log("UpDroid " + BuildConfigInfo.version(this) + ", Android " + android.os.Build.VERSION.RELEASE
                 + ", " + android.os.Build.MODEL + ", " + Locale.getDefault());
         homePkg = homePackage();
+        openedByUser.pageOpened();
         listen(true);
         // No events reached UpDroid since the last run: nodes Android cached then are stale.
         clearCache();
@@ -325,6 +330,7 @@ public class AutoTapService extends AccessibilityService {
             prevPkg = lastScreen == null ? prevPkg : lastScreen.substring(0, lastScreen.indexOf('/'));
             lastScreen = null;
             preLaunchSig = snapshot().sig;
+            openedByUser.pageOpened();
             startActivity(i);
             lastPressAt = System.currentTimeMillis();   // apps it hands off to are this spot's
             log("opening " + what);
@@ -403,6 +409,7 @@ public class AutoTapService extends AccessibilityService {
      */
     private boolean inSpotApp(Spots.Spot spot) {
         String active = activePackage();
+        noteFront(active);
         if (active == null || spotPkgs.contains(active)) {
             foreignSince = 0;
             return true;
@@ -1362,7 +1369,6 @@ public class AutoTapService extends AccessibilityService {
                     && Spots.PLAY_STORE.equals(activePackage())
                     && find(snap, new Spots.Tap(DETAIL_MARKERS.toArray(new String[0]))) != null;
         if (listOpen && backs < 3) {
-            lastBackAt = System.currentTimeMillis();
             performGlobalAction(GLOBAL_ACTION_BACK);
             handler.postDelayed(() -> closeServicesList(spot, backs + 1), 700);
             return;
@@ -1505,7 +1511,10 @@ public class AutoTapService extends AccessibilityService {
      */
     private boolean isLauncher(AccessibilityNodeInfo n) {
         CharSequence pkg = n.getPackageName();
-        if (pkg == null) return false;
+        return pkg != null && isLauncher(pkg);
+    }
+
+    private boolean isLauncher(CharSequence pkg) {
         if (recentsPkg == null) recentsPkg = recentsPackage();
         return (homePkg != null && !homePkg.isEmpty() && homePkg.contentEquals(pkg))
                 || recentsPkg.contentEquals(pkg)
@@ -1682,8 +1691,52 @@ public class AutoTapService extends AccessibilityService {
         return null;
     }
 
+    /** TalkBack, or anything else that turns single taps into "read this". */
+    private boolean touchExploration() {
+        android.view.accessibility.AccessibilityManager am =
+                getSystemService(android.view.accessibility.AccessibilityManager.class);
+        return am != null && am.isTouchExplorationEnabled();
+    }
+
+    /**
+     * The smallest clickable item drawn around this text, in the same window:
+     * some of Play's rows aren't a parent of their own text. Never a list or
+     * anything taller than a row, nor anything under UpDroid's card.
+     */
+    private AccessibilityNodeInfo rowAround(AccessibilityNodeInfo text) {
+        Rect at = new Rect();
+        text.getBoundsInScreen(at);
+        if (at.isEmpty() || overlay.covers(at.centerX(), at.centerY())) return null;
+        AccessibilityNodeInfo top = text;
+        for (AccessibilityNodeInfo p = text.getParent(); p != null; p = p.getParent()) top = p;
+        float maxHeight = 120 * getResources().getDisplayMetrics().density;
+        AccessibilityNodeInfo best = null;
+        int bestArea = Integer.MAX_VALUE;
+        Rect b = new Rect();
+        ArrayDeque<AccessibilityNodeInfo> queue = new ArrayDeque<>();
+        queue.add(top);
+        int seen = 0;
+        while (!queue.isEmpty() && seen++ < 2500) {
+            AccessibilityNodeInfo n = queue.poll();
+            n.getBoundsInScreen(b);
+            int area = b.width() * b.height();
+            if (n.isClickable() && n.isEnabled() && n.isVisibleToUser() && !n.isScrollable()
+                    && b.contains(at.centerX(), at.centerY()) && b.height() <= maxHeight && area < bestArea) {
+                best = n;
+                bestArea = area;
+            }
+            for (int i = 0; i < n.getChildCount(); i++) {
+                AccessibilityNodeInfo c = n.getChild(i);   // null when the child just went away
+                if (c != null) queue.add(c);
+            }
+        }
+        return best;
+    }
+
     private boolean press(AccessibilityNodeInfo node, AccessibilityNodeInfo target) {
         lastPressAt = System.currentTimeMillis();
+        // With TalkBack on, a tap on the screen only reads the item aloud: press its row instead.
+        if (target == null && touchExploration()) target = rowAround(node);
         if (target != null) return target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         // Nothing clickable nearby: tap the spot on screen instead.
         Rect b = new Rect();
