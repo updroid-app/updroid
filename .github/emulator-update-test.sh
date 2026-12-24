@@ -113,7 +113,11 @@ for _ in 1 2 3 4 5; do
   [ "$(code)" != "$before" ] && break
   dump update-6-protect
   if grep -qF "Install without scanning" $OUT/update-6-protect.xml; then
-    press update-6-protect "Install without scanning"
+    # It's the last line of a longer text, not a button of its own.
+    read -r x y < <(grep -o '<node[^>]*Install without scanning[^>]*' $OUT/update-6-protect.xml |
+      sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' |
+      awk '{print int(($1 + $3) / 2), int($4 - ($4 - $2) / 10); exit}')
+    adb shell input tap "$x" "$y"
     break
   elif grep -qF "App scan recommended" $OUT/update-6-protect.xml; then
     echo "::notice::Play Protect asked to scan the update"
