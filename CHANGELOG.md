@@ -5,7 +5,7 @@ What's new in each version of UpDroid. The section for a version becomes its rel
 ## Unreleased
 
 - UpDroid has a website, [updroid.app](https://updroid.app), with a user guide, the privacy policy, and support.
-- UpDroid tells you when a newer version of itself is out, and can install it. When you open it, once a day, it asks GitHub for its newest version. If there is one, a line under Check All opens its release notes, with an Update button. This is the only thing UpDroid goes online for, and it sends nothing about you. For this, it now asks for the internet permission and the permission to install apps.
+- UpDroid tells you when a newer version of itself is out, and can install it. When you open it, once a day, it asks GitHub for its newest version. If there is one, a line under Check All (or under "Pixel Only for Now") opens its release notes, with an Update button. This is the only thing UpDroid goes online for, and it sends nothing about you. For this, it now asks for the internet permission and the permission to install apps.
 - UpDroid is easier to use with TalkBack, a keyboard, or large touch targets:
   - Opening UpDroid from the home screen or Recents during Check All stops the run. Before, only the X on the progress card stopped it right away, and TalkBack's swipes and a keyboard can't reach that X. On the home screen, UpDroid now waits 30 seconds before it opens the next page, so there's time to do that.
   - TalkBack says each step of Check All, such as "2 of 5, Google Play System Update", and how the run ended.

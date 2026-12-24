@@ -174,7 +174,8 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra("update")
         }
         Phone.load(this)
-        if (Maker.supported(Phone.maker())) Updater.onResume(this)
+        // On another maker's phone too: a newer version may support it.
+        Updater.onResume(this)
         // Updated since: the panel must not open by itself for a later version.
         if (Updater.found == null) showingUpdate = false
         if (debuggable && intent.getBooleanExtra("autorun", false) && AutoTapService.isOn()) {
@@ -336,10 +337,7 @@ class MainActivity : ComponentActivity() {
         SpotRows(spots.filter { checks(it) }, shortcuts = false, now = now, p = p, fonts = fonts)
         Spacer(Modifier.height(24.dp))
         MainButton(AutoTapService.isRunning(), on, p, fonts)
-        Updater.found?.let {
-            UpdateLine(it, p, fonts)
-            if (showingUpdate) UpdatePanel(it, p, fonts)
-        }
+        UpdateOffer(p, fonts)
         val others = spots.filterNot { checks(it) }
         if (others.isEmpty()) return
         Text(stringResource(R.string.check_yourself),
@@ -377,6 +375,14 @@ class MainActivity : ComponentActivity() {
     // ------------------------------------------------------------------
     // A new version of UpDroid itself (Updater finds and installs it)
     // ------------------------------------------------------------------
+
+    /** The line, once a newer version has been found, and its panel when it's open. */
+    @Composable
+    private fun ColumnScope.UpdateOffer(p: Palette, fonts: Fonts) {
+        val new = Updater.found ?: return
+        UpdateLine(new, p, fonts)
+        if (showingUpdate) UpdatePanel(new, p, fonts)
+    }
 
     /** Under Check All, so nothing moves when it appears. The whole line is one button. */
     @Composable
@@ -567,6 +573,8 @@ class MainActivity : ComponentActivity() {
             Text(stringResource(R.string.pixel_only_body),
                 style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = fonts.body,
                     color = p.muted, textAlign = TextAlign.Center))
+            if (Updater.found != null) Spacer(Modifier.height(12.dp))
+            UpdateOffer(p, fonts)
         }
     }
 

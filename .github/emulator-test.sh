@@ -101,6 +101,30 @@ if [ -n "$MAKER" ]; then
   adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui.xml
   grep -q 'Pixel Only for Now' $OUT/ui.xml || problem "the screen doesn't say Pixel Only for Now"
   grep -q 'Check All' $OUT/ui.xml && problem "the screen still shows Check All"
+  # A newer UpDroid is offered here too, with its notes.
+  adb shell am start -W -n app.updroid/.MainActivity --es update 9.9
+  sleep 3
+  adb exec-out screencap -p > $OUT/shot-other-maker-update.png
+  adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui-update.xml
+  line=$(python3 - $OUT/ui-update.xml <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter("node"):
+    if n.get("text", "").startswith("UpDroid 9.9 Is Available"):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+  if [ -n "$line" ]; then
+    adb shell input tap $line; sleep 3
+    adb exec-out screencap -p > $OUT/shot-other-maker-notes.png
+    adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui-notes.xml
+    grep -q 'in UpDroid 9.9' $OUT/ui-notes.xml || problem "the new version's notes didn't open"
+  else
+    problem "the screen doesn't offer the new version"
+  fi
+  adb shell am start -W -n app.updroid/.MainActivity --es update "''"
   adb logcat -d -b crash > $OUT/crash.txt; cat $OUT/crash.txt
   grep -qi 'app\.updroid' $OUT/crash.txt && problem "UpDroid crashed (see crash.txt)"
   # Back to the real maker, so nothing else on this emulator is affected.

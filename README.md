@@ -31,7 +31,7 @@ UpDroid needs Android 13 or later. Its colors follow your wallpaper (Material Yo
 without wallpaper colors.
 
 UpDroid works on Pixel phones only for now. On a phone from another maker it shows "Pixel Only for
-Now" and does nothing else. Support for other Android phones is coming, Samsung first.
+Now" and only tells you about new versions of itself. Support for other Android phones is coming, Samsung first.
 
 ## Getting it on your phone
 
