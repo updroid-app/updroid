@@ -25,6 +25,22 @@
     <string name="share_report">Share Report</string>
     <string name="report_subject">UpDroid report</string>
 
+    <!-- The Play version only: the consent screen, and the rows Check All leaves to the user -->
+    <string name="consent_title">Let UpDroid Tap for You</string>
+    <string name="consent_what">When you tap Check All, UpDroid opens three update screens, checks each one, and starts any updates it finds.</string>
+    <string name="consent_how">To do this, it uses Android\'s accessibility service, which lets it read the screen and tap buttons.</string>
+    <string name="consent_when_title">Only When You Ask</string>
+    <string name="consent_when">It starts when you tap Check All and stops when the check is done.</string>
+    <string name="consent_where_title">Only Update Screens</string>
+    <string name="consent_where">It doesn\'t read your other apps or what you type.</string>
+    <string name="consent_data_title">Nothing Leaves Your Phone</string>
+    <string name="consent_data">UpDroid has no internet access.</string>
+    <string name="agree">Agree</string>
+    <string name="not_now">Not Now</string>
+    <string name="not_now_note">Without this, you can still open each update screen from UpDroid and check it yourself.</string>
+    <string name="check_yourself">Check Yourself</string>
+    <string name="playstore_path">Profile › Settings › About</string>
+
     <!-- Setup screen -->
     <string name="back">Back</string>
     <string name="step1_title">Try Turning On UpDroid</string>

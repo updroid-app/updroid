@@ -310,6 +310,13 @@ final class Spots {
         return s;
     }
 
+    /** The spots Check All goes through: all of them, or fewer in the Play version (see Edition). */
+    static List<Spot> checked() {
+        List<Spot> s = all();
+        s.removeIf(spot -> !Edition.checks(BuildConfig.PLAY, spot.id));
+        return s;
+    }
+
     // ------------------------------------------------------------------
     // Direct links, learned on the phone
     //

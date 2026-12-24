@@ -1,0 +1,4 @@
+<resources>
+    <!-- The Play version calls it what the consent screen and the main screen call it -->
+    <string name="turn_on_autotap">Turn On Check All</string>
+</resources>

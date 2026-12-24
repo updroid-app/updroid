@@ -12,6 +12,7 @@ What's new in each version of UpDroid. The section for a version becomes its rel
   - The row you're on has a clear outline when you move with a keyboard.
   - The X on the progress card is easier to hit.
   - The Play Store check works with TalkBack on. Before, it ended as "Needs you".
+- The code can now also build a version for Google Play, which isn't out yet. Nothing changes in this one.
 
 ## 1.2 (2026-12-23)
 

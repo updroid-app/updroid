@@ -114,6 +114,9 @@ public class AutoTapService extends AccessibilityService {
         // Pixel only for now: the app hides Check All elsewhere, and this
         // holds even if something calls it anyway.
         if (instance == null || !Maker.supported(Phone.maker())) return false;
+        // The Play version runs only once the user has agreed, even if the service was
+        // switched on in Settings without ever seeing the consent screen.
+        if (!Edition.mayRun(BuildConfig.PLAY, Consent.answer(instance))) return false;
         instance.begin();
         return true;
     }
@@ -124,7 +127,7 @@ public class AutoTapService extends AccessibilityService {
      * check; the user does that.
      */
     static boolean startOne(String spotId) {
-        if (instance == null || instance.running
+        if (instance == null || instance.running || !Edition.rowsUseService(BuildConfig.PLAY)
                 || !Maker.supported(Phone.maker())) return false;
         for (Spots.Spot s : Spots.all()) {
             if (s.id.equals(spotId)) {
@@ -229,7 +232,7 @@ public class AutoTapService extends AccessibilityService {
     // ------------------------------------------------------------------
 
     private void begin() {
-        begin(Spots.all());
+        begin(Spots.checked());
     }
 
     private void begin(List<Spots.Spot> list) {

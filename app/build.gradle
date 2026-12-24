@@ -54,8 +54,15 @@ android {
     // isAccessibilityTool, which Play restricts; it sees only the components it lists.
     flavorDimensions 'store'
     productFlavors {
-        sideload { dimension 'store' }
-        play { dimension 'store' }
+        // PLAY: what differs in code is in Edition.kt.
+        sideload {
+            dimension 'store'
+            buildConfigField 'boolean', 'PLAY', 'false'
+        }
+        play {
+            dimension 'store'
+            buildConfigField 'boolean', 'PLAY', 'true'
+        }
     }
 
     buildTypes {
@@ -74,6 +81,13 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Test builds of the Play version install next to the real app.
+androidComponents {
+    onVariants(selector().withFlavor('store', 'play').withBuildType('debug')) {
+        it.applicationId.set('app.updroid.dev')
     }
 }
 
