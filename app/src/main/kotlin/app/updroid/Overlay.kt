@@ -97,7 +97,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     private fun add() {
         val dark = (c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        val accent = Color(if (dark) 0xFFA8C7FA else 0xFF0B57D0)
+        val accent = Color(if (dark) 0xFF7CCB92 else 0xFF1A7F37)
         val surface = Color(if (dark) 0xFF1E1F22 else 0xFFFFFFFF)
         val fg = Color(if (dark) 0xFFE3E3E3 else 0xFF1F1F1F)
         val muted = Color(if (dark) 0xFFC4C7C5 else 0xFF444746)

@@ -513,14 +513,14 @@ private class Fonts(val body: FontFamily, val title: FontFamily, val medium: Fon
 /** The screens' colors (the progress card has its own, in Overlay.kt). */
 private class Palette(val dark: Boolean) {
     private fun pick(night: Long, day: Long) = Color(if (dark) night else day)
-    val bg = pick(0xFF111316, 0xFFF0F4F9)
+    val bg = pick(0xFF121412, 0xFFF7F9F6)
     val fg = pick(0xFFE3E3E6, 0xFF1B1B1F)
     val muted = pick(0xFFA9ACB4, 0xFF5F6368)
     val surface = pick(0xFF1E1F23, 0xFFFFFFFF)
-    val primary = pick(0xFFA8C7FA, 0xFF0B57D0)
-    val onPrimary = pick(0xFF062E6F, 0xFFFFFFFF)
-    val iconBg = pick(0xFF004A77, 0xFFD3E3FD)
-    val iconFg = pick(0xFFC2E7FF, 0xFF041E49)
+    val primary = pick(0xFF1A7F37, 0xFF1A7F37)
+    val onPrimary = pick(0xFFFFFFFF, 0xFFFFFFFF)
+    val iconBg = pick(0xFF0F5223, 0xFFD0ECD6)
+    val iconFg = pick(0xFFB8F1C6, 0xFF0B4A1E)
     val good = pick(0xFF6DD58C, 0xFF146C2E)
     val warn = pick(0xFFFFB4AB, 0xFFB3261E)
 }

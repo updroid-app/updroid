@@ -4,6 +4,7 @@ What's new in each version of UpDroid. The section for a version becomes its rel
 
 ## Unreleased
 
+- UpDroid is green: the icon, the buttons, the row icons, and the frame and progress card shown during Check All (they were purple and blue).
 - Each release now carries signed proof that GitHub built its APK from the public code. The README says how to check it.
 
 ## 1.1 (2026-12-21)
