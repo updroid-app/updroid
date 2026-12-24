@@ -14,7 +14,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-# Every job reads only. The publish job alone may write, and only for a pushed tag.
+# Every job reads only, except after a pushed tag: publish writes the release, and website
+# starts the Website workflow.
 permissions:
   contents: read
 
@@ -41,6 +42,15 @@ jobs:
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ./gradlew --no-daemon testSideloadDebugUnitTest lintSideloadRelease lintPlayRelease assembleSideloadRelease assemblePlayDebug assemblePlayRelease bundlePlayRelease
+      # The publish job stops without this rule. Shown here, so a problem is seen before a release.
+      - name: Show whether a release waits for approval
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RULES=$(gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '[.protection_rules[].type] | join(" ")') || RULES="couldn't be read"
+          echo "The release environment's rules: $RULES"
+          [[ " $RULES " == *" required_reviewers "* ]] || echo "::warning::The release environment has no required reviewer, so nothing can be released (see CLAUDE.md, Releases)"
       # Google Play Protect blocked 1.3 as harmful: it could go online and install apps.
       # Without the install permission, a test copy was judged safe.
       - name: Check the released version can't install apps

@@ -64,7 +64,7 @@ When a newer UpDroid is out, a line under **Check All** says so. UpDroid looks f
 
 1. Tap the line to read what's new, then tap **Update**. It opens [updroid.app](https://updroid.app).
 2. Download UpDroid there, and open the download.
-3. Tap **Update**. Your settings stay.
+3. Tap **Update**. If Play Protect asks to scan the app, tap **Scan app**. Your settings stay.
 
 UpDroid 1.3 downloads the new version itself. Tap **Update**, allow it to install apps when Android asks, and confirm.
 

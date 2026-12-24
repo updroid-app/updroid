@@ -42,7 +42,7 @@ if ($run.conclusion -ne 'success') { throw "The Build APK run on main ($($run.da
 # Without a required reviewer the tag's build would fail before publishing.
 $rules = gh api 'repos/{owner}/{repo}/environments/release' --jq '.protection_rules[].type' 2>$null
 if ($LASTEXITCODE -ne 0 -or $rules -notcontains 'required_reviewers') {
-    throw "The repository has no 'release' environment with a required reviewer (Settings > Environments)"
+    throw "The repository has no 'release' environment with a required reviewer (see CLAUDE.md, Releases)"
 }
 
 Write-Host "Releasing UpDroid $version from $($sha.Substring(0, 7))"
@@ -71,11 +71,13 @@ while ($true) {
             Write-Host "$tag is built, signed, and tested, and nothing is published yet."
             Write-Host "Get the signed APK:   gh run download $($run.databaseId) -n UpDroid-apk -D <folder>"
             Write-Host "Approve or reject it: $($run.url)"
+            Write-Host "If you reject it, see CLAUDE.md, Releases."
             Write-Host "This window can be closed: after the approval, run scripts/archive-release.ps1 $tag"
         }
+        $quiet = 0 # publishing gets its own time after the approval
         continue
     }
-    if (++$quiet -gt 210) { throw "The build of $tag didn't finish in 35 minutes; check the Build APK run for the tag" }
+    if (++$quiet -gt 360) { throw "The build of $tag didn't finish in an hour; check the Build APK run for the tag" }
 }
 gh release view $tag --json url --jq .url
 if ($LASTEXITCODE -ne 0) { throw "Release $tag didn't appear; check the Build APK run for the tag" }
