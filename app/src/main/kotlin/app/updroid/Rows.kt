@@ -61,6 +61,10 @@ object Rows {
     @JvmStatic
     fun warns(r: Record): Boolean = r.time != 0L && !r.ok && r.why != "background"
 
+    /** How many rows need the user, for what TalkBack says when Check All ends. */
+    @JvmStatic
+    fun needYou(records: List<Record>): Int = records.count { warns(it) }
+
     /** "Android 17 (Nov 2026)", or without the patch month when it's unknown. */
     @JvmStatic
     fun systemVersion(release: String, securityPatch: String?, locale: Locale): String {
