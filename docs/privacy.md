@@ -24,7 +24,7 @@ UpDroid also checks whether you're on Wi-Fi, so system updates download only on 
 
 UpDroid uses an accessibility service to press the check and install buttons for you. It:
 
-- Works only when you start it: during Check All, which stops when the run ends or you tap **X**, and when you tap a row that needs a few menu taps to reach its screen.
+- Works only when you start it: during Check All, which stops when the run ends, you tap **X**, or you open UpDroid, and when you tap a row that needs a few menu taps to reach its screen.
 - Gets no screen events at all between those.
 - Acts only in the update screens it opens: Settings, Google Play, and Google's update and installer apps.
 - Reads only those screens' buttons and text, to find the next button to press.

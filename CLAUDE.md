@@ -74,8 +74,7 @@ Pushes to main without a tag run only the `build` job and publish no release; if
 
 ## Open to-dos
 
-1. With the release that lets opening UpDroid stop a run: say so in `docs/privacy.md` ("or you tap **X** or open UpDroid"), with a new effective date. That page goes live from main, so not before.
-2. Verify a real System Update install when Google ships the next one. It can't be rolled back.
-3. Play Store release (see the README checklist): new upload key, AAB, a real install with the `play` flavor on the Pixel, docs/privacy.md covering the Play version too, the policy review for an accessibility app, the privacy page (https://updroid.app/privacy/), and ideally submission from the release tag through the Play Developer API.
-4. Left from the 0.50 audit (`audit-full-0.50.md`):
+1. Verify a real System Update install when Google ships the next one. It can't be rolled back.
+2. Play Store release (see the README checklist): new upload key, AAB, a real install with the `play` flavor on the Pixel, docs/privacy.md covering the Play version too, the policy review for an accessibility app, the privacy page (https://updroid.app/privacy/), and ideally submission from the release tag through the Play Developer API.
+3. Left from the 0.50 audit (`audit-full-0.50.md`):
    - Before any non-Pixel profile, make install labels per-maker (Samsung's "Install now" restarts at once). Until then system install buttons are pressed only on Google-made phones.
