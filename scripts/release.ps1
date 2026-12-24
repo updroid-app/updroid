@@ -6,9 +6,9 @@
 # versionName 'x.y', and that commit ("UpDroid x.y") is pushed to main.
 #
 # The script checks both and that the commit's build on main passed, pushes the tag vx.y, and waits
-# for the tag's build. That build stops before it publishes: try its signed APK on a phone, then approve
-# or reject it on the run's page. Once approved it publishes the GitHub release vx.y and refreshes
-# "latest", and the script archives the release with archive-release.ps1.
+# for the tag's build. That build stops before it publishes: try its signed APK on a phone, ask the owner,
+# then approve or reject it with the command this prints. Once approved it publishes
+# the GitHub release vx.y and refreshes "latest", and the script archives the release with archive-release.ps1.
 
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
@@ -70,7 +70,10 @@ while ($true) {
             $told = $true
             Write-Host "$tag is built, signed, and tested, and nothing is published yet."
             Write-Host "Get the signed APK:   gh run download $($run.databaseId) -n UpDroid-apk -D <folder>"
-            Write-Host "Approve or reject it: $($run.url)"
+            $environment = gh api 'repos/{owner}/{repo}/environments/release' --jq '.id'
+            Write-Host "Its page:             $($run.url)"
+            Write-Host "Only after the owner's answer (state=approved or state=rejected):"
+            Write-Host "  gh api -X POST 'repos/{owner}/{repo}/actions/runs/$($run.databaseId)/pending_deployments' -F 'environment_ids[]=$environment' -f state=approved -f comment='$tag'"
             Write-Host "If you reject it, see CLAUDE.md, Releases."
             Write-Host "This window can be closed: after the approval, run scripts/archive-release.ps1 $tag"
         }
