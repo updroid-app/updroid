@@ -52,8 +52,8 @@ const docStyle = `
   .doc { max-width: 72ch; }
   .doc h1 { font-size: clamp(32px, 4vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 20px; max-width: none; text-align: left; }
   .doc[data-page="privacy"] h1 + p { color: var(--muted); margin-top: -8px; } /* the effective date, under the title */
-  .doc h2 { font-size: 26px; letter-spacing: -.01em; margin: 56px 0 14px; scroll-margin-top: 88px; }
-  .doc h3 { font-size: 19px; margin: 32px 0 10px; scroll-margin-top: 88px; }
+  .doc h2 { font-size: 26px; letter-spacing: -.01em; margin: 56px 0 14px; }
+  .doc h3 { font-size: 19px; margin: 32px 0 10px; }
   .doc ul, .doc ol { padding-left: 22px; }
   .doc li { margin: 4px 0; }
   .doc code { font: 13.5px/1.4 ui-monospace, "SF Mono", Consolas, monospace; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }
@@ -70,7 +70,7 @@ const docStyle = `
   .guide nav.toc ol { list-style: none; margin: 0; padding: 0; }
   .guide nav.toc a { display: block; padding: 4px 0; color: var(--muted); text-decoration: none; }
   .guide nav.toc a:hover { color: var(--text); text-decoration: none; }
-  .guide nav.toc a.here { color: var(--link); }
+  .guide nav.toc a.here { color: var(--link); font-weight: 600; }
   @media (max-width: 900px) { .guide { grid-template-columns: 1fr; gap: 0; } .guide nav.toc { display: none; } }
 </style>`;
 
@@ -83,7 +83,7 @@ const tocScript = `
       // At the end of the page the last sections may be too short to reach the top: mark the entry that was clicked
       // if its heading is on screen, otherwise the last one
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { const k = links.findIndex(a => a.hash === location.hash), r = heads[k]?.getBoundingClientRect(); i = r && r.top >= 0 && r.top < innerHeight ? k : links.length - 1; }
-      links.forEach((a, k) => a.classList.toggle('here', k === i)); };
+      links.forEach((a, k) => { a.classList.toggle('here', k === i); if (k === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); }); };
     addEventListener('scroll', mark, { passive: true }); addEventListener('hashchange', mark); mark(); // hashchange: a click near the end may not scroll
   })();
 `;

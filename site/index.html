@@ -33,17 +33,17 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #121412; --bg-soft: #171a17; --card: #1e211e; --line: #313631;
-      --text: #e3e5e2; --muted: #b4b9b3; --faint: #a9afa8; --accent: #1a7f37; --accent-hover: #1f8b3f; --accent-ink: #ffffff; --link: #7ccb92; --icon-bg: #0f5223; --icon: #b8f1c6; --bezel: #272a27; --rim: #757a74; --ctl-ring: rgba(255,255,255,.35); --ctl-hover: rgba(78,84,78,.92);
+      --text: #e3e5e2; --muted: #b4b9b3; --faint: #a9afa8; --accent: #1a7f37; --accent-hover: #1c853a; --accent-ink: #ffffff; --link: #7ccb92; --icon-bg: #0f5223; --icon: #b8f1c6; --bezel: #272a27; --rim: #757a74; --ctl-ring: rgba(255,255,255,.35); --ctl-hover: rgba(78,84,78,.92);
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2a2e2a; --btn-bg: #1e211e; --btn-line: #454b45; --btn-shadow: none; }
   }
   :root[data-theme="dark"] { --bg: #121412; --bg-soft: #171a17; --card: #1e211e; --line: #313631;
-      --text: #e3e5e2; --muted: #b4b9b3; --faint: #a9afa8; --accent: #1a7f37; --accent-hover: #1f8b3f; --accent-ink: #ffffff; --link: #7ccb92; --icon-bg: #0f5223; --icon: #b8f1c6; --bezel: #272a27; --rim: #757a74; --ctl-ring: rgba(255,255,255,.35); --ctl-hover: rgba(78,84,78,.92);
+      --text: #e3e5e2; --muted: #b4b9b3; --faint: #a9afa8; --accent: #1a7f37; --accent-hover: #1c853a; --accent-ink: #ffffff; --link: #7ccb92; --icon-bg: #0f5223; --icon: #b8f1c6; --bezel: #272a27; --rim: #757a74; --ctl-ring: rgba(255,255,255,.35); --ctl-hover: rgba(78,84,78,.92);
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2a2e2a; --btn-bg: #1e211e; --btn-line: #454b45; --btn-shadow: none; }
   .theme-btn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text); cursor: pointer; padding: 0; box-shadow: var(--btn-shadow, none); }
   .theme-btn:hover { background: var(--hover); }
   .theme-btn svg { width: 18px; height: 18px; }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; /* the sticky header plus a gap, so it never covers the focused control */ }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; text-wrap: pretty; }
   a { color: var(--link); text-decoration: none; }
   a:hover { text-decoration: underline; }
@@ -86,7 +86,7 @@
   h1 { font-size: clamp(38px, 5.4vw, 60px); line-height: 1.05; letter-spacing: -.035em; margin: 0 0 20px; max-width: 14ch; font-weight: 750; text-wrap: balance; }
   .lede { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 46ch; margin: 0 0 32px; }
   .cta { display: flex; gap: 12px; flex-wrap: wrap; }
-  #get { scroll-margin-top: 40vh; }
+  #get { scroll-margin-top: calc(40vh - 88px); }
   .fine { margin: 16px 0 0; font-size: 13.5px; color: var(--faint); }
 
   /* The phone: a recording from a real Pixel, light or dark to match the theme */
@@ -98,11 +98,13 @@
   @media (hover: hover) { .anim-ic:hover { background: var(--ctl-hover); } } /* darker in light mode, lighter in dark mode */
   .phone:hover .anim-ic, .anim-ic:focus-visible, .phone.paused .anim-ic { opacity: 1; }
   @media (hover: none) { .anim-ic { opacity: 1; } } /* touch screens: no hover, so the button always shows */
+  .anim-ic:focus-visible { outline: 2px solid #fff; outline-offset: 0; box-shadow: 0 0 0 4px #111317; } /* two tones: shows over any frame of the video */
+  @media (forced-colors: active) { .anim-ic, .anim-ic:hover { background: ButtonFace; border: 1px solid ButtonText; } .anim-ic svg { fill: ButtonText; } } /* contrast themes */
 
   /* sections */
   section { padding: 96px 0; }
   section.soft { background: var(--bg-soft); border-block: 1px solid var(--line); }
-  section[id] { scroll-margin-top: 68px; }
+  section[id] { scroll-margin-top: -20px; } /* sections have their own top padding: start right at the header */
   h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.025em; line-height: 1.12; margin: 0 0 14px; font-weight: 720; }
 
   :root.apple h1:not(.doc h1) { letter-spacing: -.02em; } /* San Francisco tightens large sizes itself; -.035em (tuned for Segoe UI) made it crowded */
@@ -188,7 +190,7 @@
         <div class="feat"><div class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5.5 1.5 1.5L7 4M3 13.5 4.5 15 7 12M10.5 5.5H17M10.5 13.5H17"/></svg></div>
           <h3>All at once or one at a time</h3><p>Tap Check All to check everything, or tap a row to open just that update and check it yourself.</p></div>
         <div class="feat"><div class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg></div>
-          <h3>Private and free</h3><p>No account, ads, or tracking, and <a href="https://github.com/updroid-app/updroid">open source</a>. See the <a href="privacy/">privacy policy</a>.</p></div>
+          <h3>Private and free</h3><p>UpDroid taps the buttons for you with Android's accessibility service, which you turn on once. No account, ads, or tracking, and <a href="https://github.com/updroid-app/updroid">open source</a>. See the <a href="privacy/">privacy policy</a>.</p></div>
       </div>
     </div>
   </section>
@@ -237,7 +239,8 @@
     const box = document.querySelector('.phone'), v = box.querySelector('video'), ic = box.querySelector('.anim-ic');
     const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>';
     const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L5.2 1.5A.8.8 0 0 0 4 2.2z"/></svg>';
-    let paused = matchMedia('(prefers-reduced-motion: reduce)').matches, onScreen = !('IntersectionObserver' in window);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = reduce.matches, byMotion = paused /* the setting paused it, not the visitor */, onScreen = !('IntersectionObserver' in window);
     // The light or dark recording, to match the theme; a switch mid-run keeps the place in the recording
     const load = dark => {
       const base = dark ? v.dataset.dark : v.dataset.light;
@@ -255,7 +258,9 @@
       if (!paused && onScreen && !document.hidden) { if (v.paused) v.play().catch(e => { if (e.name === 'NotAllowedError') { paused = true; show(); } }); }
       else if (!v.paused) v.pause();
     };
-    box.addEventListener('click', () => { paused = !paused; show(); sync(); });
+    box.addEventListener('click', () => { paused = !paused; byMotion = false; show(); sync(); });
+    // Reduced motion switched while the page is open: pause, or play on what the setting had paused
+    reduce.addEventListener('change', () => { if (reduce.matches ? paused : !byMotion) return; paused = byMotion = reduce.matches; show(); sync(); });
     document.addEventListener('visibilitychange', sync);
     if (!onScreen) new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }, { threshold: .25 }).observe(box);
     document.addEventListener('themechange', e => load(e.detail.dark));
