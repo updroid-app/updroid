@@ -76,7 +76,19 @@ adb shell dumpsys package app.updroid | grep -i -A3 "accessib\|AutoTap" >> $OUT/
 cat $OUT/a11y.txt
 # Android's own process: if its id changes, the emulator restarted during the run.
 SYS_PID=$(adb shell pidof system_server | tr -d '\r')
+# Room for the whole run: the emulator action's own try at this can fail while the
+# emulator starts, and the release run's report is read from the log.
+adb logcat -G 16M || echo "::warning::the log's size couldn't be set, so its start may get lost"
 adb logcat -c
+# The emulator updates its own Google apps, and one being updated can't open its
+# screens: a different version after the run can explain a page that didn't open.
+google_apps() {
+  local p
+  for p in com.google.android.gms com.android.vending; do
+    echo "$1: $p $(adb shell dumpsys package $p | grep -m2 -E 'versionName|lastUpdateTime' | tr -s ' \r\n' ' ')"
+  done | tee -a $OUT/google-apps.txt
+}
+google_apps before
 if [ -n "$MAKER" ]; then
   set +x
   fail=0
@@ -152,7 +164,8 @@ for i in $(seq 1 40); do
   adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" >> $OUT/activities.txt
 done
 adb exec-out screencap -p > $OUT/shot-end.png
-adb logcat -d -t 3000 > $OUT/logcat.txt
+google_apps after
+adb logcat -d > $OUT/logcat.txt
 adb logcat -d -s UpDroid > $OUT/updroid-log.txt
 green_bad=0
 if [ -n "$GREEN" ]; then green_shots || green_bad=1; fi
@@ -185,6 +198,8 @@ grep -q 'done in' $OUT/report.txt || problem "Check All didn't finish"
 grep -qi 'app\.updroid' $OUT/crash.txt && problem "UpDroid crashed (see crash.txt)"
 # System Update is the one spot the emulator can check all the way.
 # (The saved report starts each line with a time; the log doesn't.)
+grep -q '== System Update$' $OUT/report.txt \
+  || problem "the report's start is missing (the emulator lost part of its log?)"
 awk '/^( *[0-9.]+s  )?== System Update$/ {on=1; next} /^( *[0-9.]+s  )?== / {on=0} on' $OUT/report.txt \
   | grep -q 'check finished' || problem "System Update's check didn't finish"
 
