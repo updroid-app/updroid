@@ -174,7 +174,12 @@ if [ "$RELEASE" != 1 ]; then
   # A slow emulator can open the run's next page over UpDroid: then try again.
   for i in 1 2 3; do
     adb shell input keyevent KEYCODE_HOME
-    sleep 1
+    # A slow emulator takes a while to show the home screen, and UpDroid must see it.
+    for _ in $(seq 1 10); do
+      adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -qi launcher && break
+      sleep 1
+    done
+    sleep 2
     adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n app.updroid/.MainActivity
     sleep 3
     [ "$(count 'stopped in')" -gt "$stops" ] && break

@@ -40,22 +40,13 @@ jobs:
         run: |
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon testSideloadDebugUnitTest lintSideloadRelease lintPlayRelease assembleSideloadRelease assemblePlayDebug
+          ./gradlew --no-daemon testSideloadDebugUnitTest lintSideloadRelease lintPlayRelease assembleSideloadRelease assemblePlayDebug assemblePlayRelease bundlePlayRelease
       # Google Play restricts these, and the consent screen promises no internet access.
       - name: Check the Play version leaves out what Play restricts
         run: |
-          APK=app/build/outputs/apk/play/debug/app-play-debug.apk
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          "$AAPT" dump permissions "$APK" | tee permissions.txt
-          grep -q "package: app.updroid.dev" permissions.txt || { echo "::error::Couldn't read the Play APK"; exit 1; }
-          if grep -E 'permission\.(INTERNET|QUERY_ALL_PACKAGES|REQUEST_INSTALL_PACKAGES)' permissions.txt; then
-            echo "::error::The Play version asks for a permission it must not have"; exit 1
-          fi
-          "$AAPT" dump xmltree --file res/xml/autotap_config.xml "$APK" > service.txt
-          grep -q canRetrieveWindowContent service.txt || { echo "::error::Couldn't read the service's settings"; exit 1; }
-          if grep isAccessibilityTool service.txt; then
-            echo "::error::The Play version calls itself an accessibility tool"; exit 1
-          fi
+          bash .github/check-play-apk.sh "$AAPT" app/build/outputs/apk/play/debug/app-play-debug.apk app.updroid.dev
+          bash .github/check-play-apk.sh "$AAPT" app/build/outputs/apk/play/release/app-play-release-unsigned.apk app.updroid
       - name: Show lint findings
         if: always()
         run: cat app/build/intermediates/lint_intermediate_text_report/sideloadRelease/*/lint-results-sideloadRelease.txt 2>/dev/null || echo "No lint report"

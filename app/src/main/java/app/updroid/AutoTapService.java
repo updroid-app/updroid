@@ -282,6 +282,7 @@ public class AutoTapService extends AccessibilityService {
         detailMode = false;
         detailStarted = false;
         detailMissed = false;
+        detailUnmatched = false;
         listedChecked = false;
         listedSweep = false;
         String title = getString(spot.titleRes);
@@ -628,6 +629,7 @@ public class AutoTapService extends AccessibilityService {
                     }
                     String pkg = labels.get(clean(name));
                     if (pkg != null && !installed(pkg)) pkg = null;
+                    if (pkg == null && Edition.unmatchedNeedsUser(BuildConfig.PLAY)) detailUnmatched = true;
                     if (pkg != null && !detailQueue.contains(pkg) && detailQueue.size() < MAX_DETAILS) {
                         detailQueue.add(pkg);
                         detailNames.put(pkg, name);
@@ -638,6 +640,10 @@ public class AutoTapService extends AccessibilityService {
                 if (!detailQueue.isEmpty()) {
                     detailStarted = installStarted;  // buttons already pressed on this page
                     startDetails(spot);
+                    return;
+                }
+                if (detailUnmatched) {
+                    fail(spot, "component not recognized");
                     return;
                 }
                 if (installStarted) {
@@ -1142,6 +1148,7 @@ public class AutoTapService extends AccessibilityService {
     private final java.util.Map<String, String> detailNames = new java.util.HashMap<>();  // package -> name
     private boolean detailStarted;  // at least one of them started updating
     private boolean detailMissed;   // at least one couldn't be started
+    private boolean detailUnmatched; // at least one is unknown to the Play version: the user's turn
 
     private static final int MAX_DETAILS = 5;
     private boolean listedChecked;  // this spot's "Available updates" list was handled
@@ -1412,6 +1419,10 @@ public class AutoTapService extends AccessibilityService {
             return;
         }
         detailMode = false;
+        if (detailUnmatched) {
+            fail(spot, "component not recognized");
+            return;
+        }
         if (detailMissed) {
             log("-> Play is updating " + (detailStarted ? "the rest" : "it") + " in the background");
             record(spot, false, "background");
