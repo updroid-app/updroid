@@ -16,7 +16,7 @@ accessibility service. It only does this during a run you start. When a check fi
 an update, it starts installing it, including components listed under
 System services > "Available updates" (it opens each one's Play page and taps Update). System updates
 download only on an unmetered network (usually Wi-Fi). It never restarts the phone: if a restart is
-needed, it leaves that to you.
+needed, it leaves that to you. To stop a run, tap the X on the progress card or open UpDroid.
 
 When a page didn't work out, its row turns red ("Needs you") with the path to tap.
 Tap any row to open that page as a shortcut (UpDroid taps through menus where there's no

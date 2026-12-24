@@ -5,6 +5,12 @@ What's new in each version of UpDroid. The section for a version becomes its rel
 ## Unreleased
 
 - UpDroid has a website, [updroid.app](https://updroid.app), with a user guide, the privacy policy, and support.
+- UpDroid is easier to use with TalkBack, a keyboard, or large touch targets:
+  - Opening UpDroid during Check All stops the run. Before, only the X on the progress card stopped it right away, and TalkBack's swipes and a keyboard can't reach that X.
+  - TalkBack says each step of Check All, such as "2 of 5, Google Play System Update", and how the run ended.
+  - TalkBack says when a row has a green tick, reads each setup step as one item, and can jump to the screens' titles.
+  - The row you're on has a clear outline when you move with a keyboard.
+  - The X on the progress card is easier to hit.
 
 ## 1.2 (2026-12-23)
 

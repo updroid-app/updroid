@@ -24,6 +24,19 @@ class RowsTest {
     )
 
     @Test
+    fun countsRowsThatNeedYou() {
+        assertEquals(0, Rows.needYou(emptyList()))
+        assertEquals(2, Rows.needYou(listOf(
+            Rows.Record(now, true, null),
+            Rows.Record(now, true, "updating"),
+            Rows.Record(now, false, "button not found"),
+            Rows.Record(now, false, "update available"),
+            Rows.Record(now, false, "background"),   // Play is on it
+            Rows.Record(0, false, null),             // never checked
+        )))
+    }
+
+    @Test
     fun neverChecked() {
         assertEquals("Never checked", status(Rows.Record(0, false, null)))
         assertEquals("Android 17 \u2022 Never checked", status(Rows.Record(0, false, null), "Android 17"))

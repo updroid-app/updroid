@@ -19,6 +19,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -58,6 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,8 +69,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -91,6 +98,9 @@ class MainActivity : ComponentActivity() {
     private var frame by mutableIntStateOf(0)
     private var connectingSince = 0L
 
+    /** When the user opened UpDroid during a run, 0 if they didn't: that stops the run. */
+    private var openedDuringRun = 0L
+
     /** Back on the setup screen returns to the main screen; elsewhere Back works as usual. */
     private val backFromSetup = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -114,6 +124,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Read before a run can start below: only a run already under way counts.
+        openedDuringRun = if (AutoTapService.isRunning()) System.currentTimeMillis() else 0
         // Test hooks for the emulator checks in CI (debug builds only). "maker"
         // pretends the phone is another maker's; "green" hides the wallpaper colors
         // (before the first frame, which is when the colors are picked);
@@ -138,6 +150,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        openedDuringRun = 0
         handler.removeCallbacksAndMessages(null)
     }
 
@@ -147,6 +160,18 @@ class MainActivity : ComponentActivity() {
         handler.removeCallbacksAndMessages(null) // one refresh chain at a time
         if (showingSetup && AutoTapService.isOn()) showingSetup = false // setup finished
         backFromSetup.isEnabled = showingSetup
+        // Opening UpDroid during a run stops it: the X on the progress card can't be
+        // reached by swiping in TalkBack or with a keyboard. It must stay open a moment
+        // first, as UpDroid's own Back presses can show this screen in passing.
+        if (openedDuringRun != 0L && AutoTapService.isRunning()) {
+            if (System.currentTimeMillis() - openedDuringRun < STAYED_OPEN_MS || AutoTapService.justWentBack()) {
+                frame++
+                handler.postDelayed({ render() }, 200)
+                return
+            }
+            AutoTapService.stopRun()
+        }
+        AutoTapService.takeEnd()?.let { sayEnd(it) }
         if (showingSetup) return
         frame++
 
@@ -161,6 +186,20 @@ class MainActivity : ComponentActivity() {
             || (connecting && System.currentTimeMillis() - connectingSince < 30_000)) {
             handler.postDelayed({ render() }, 1000)
         }
+    }
+
+    /** TalkBack says how Check All ended; without a screen reader this does nothing. */
+    private fun sayEnd(finished: Boolean) {
+        val need = Rows.needYou(spots.map { record(it) })
+        val words = when {
+            !finished -> getString(R.string.run_stopped)
+            need == 0 -> getString(R.string.run_finished)
+            else -> resources.getQuantityString(R.plurals.run_finished_need_you, need, need)
+        }
+        // After TalkBack has said this screen's name, or that would cut it off.
+        val root = window.decorView
+        @Suppress("DEPRECATION") // still the plain way to say something that isn't on screen
+        root.postDelayed({ root.announceForAccessibility(words) }, 1_000)
     }
 
     /** Auto-tap is switched on in Settings, though the service may not be connected yet. */
@@ -258,7 +297,7 @@ class MainActivity : ComponentActivity() {
             Text(stringResource(R.string.pixel_only_title),
                 style = TextStyle(fontSize = 28.sp, fontFamily = fonts.title, color = p.fg,
                     textAlign = TextAlign.Center),
-                modifier = Modifier.padding(top = 28.dp, bottom = 12.dp))
+                modifier = Modifier.semantics { heading() }.padding(top = 28.dp, bottom = 12.dp))
             Text(stringResource(R.string.pixel_only_body),
                 style = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = fonts.body,
                     color = p.muted, textAlign = TextAlign.Center))
@@ -272,10 +311,12 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SetupContent(p: Palette, fonts: Fonts) {
         val backLabel = stringResource(R.string.back)
+        val title = stringResource(R.string.turn_on_autotap)
         Text(
             "\u2190",
             style = TextStyle(fontSize = 26.sp, fontFamily = fonts.body, color = p.fg),
             modifier = Modifier
+                .focusOutline(p.line, RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button) {
                     showingSetup = false
                     render()
@@ -284,41 +325,45 @@ class MainActivity : ComponentActivity() {
                 .padding(start = 8.dp, end = 8.dp, bottom = 16.dp),
         )
         Text(
-            stringResource(R.string.turn_on_autotap),
+            title,
             style = TextStyle(fontSize = 34.sp, fontFamily = fonts.title, color = p.fg),
-            modifier = Modifier.padding(start = 8.dp, bottom = 24.dp),
+            // The pane title makes TalkBack say that the screen changed.
+            modifier = Modifier.semantics { heading(); paneTitle = title }.padding(start = 8.dp, bottom = 24.dp),
         )
         // Android only shows "Allow restricted settings" after you've tried
         // to turn the service on once, so the steps go in this order.
-        SetupStep(1, R.string.step1_title, R.string.step1_path, R.string.open_accessibility,
+        SetupStep(1, R.string.step1_title, R.string.step1_path, R.string.step1_spoken, R.string.open_accessibility,
             first = true, last = false, p = p, fonts = fonts) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         Spacer(Modifier.height(2.dp))
-        SetupStep(2, R.string.step2_title, R.string.step2_path, R.string.open_app_info,
+        SetupStep(2, R.string.step2_title, R.string.step2_path, R.string.step2_spoken, R.string.open_app_info,
             first = false, last = false, p = p, fonts = fonts) {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:$packageName")))
         }
         Spacer(Modifier.height(2.dp))
-        SetupStep(3, R.string.step3_title, R.string.step3_path, R.string.open_accessibility,
+        SetupStep(3, R.string.step3_title, R.string.step3_path, R.string.step3_spoken, R.string.open_accessibility,
             first = false, last = true, p = p, fonts = fonts) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
     }
 
     @Composable
-    private fun SetupStep(n: Int, title: Int, path: Int, button: Int, first: Boolean, last: Boolean,
+    private fun SetupStep(n: Int, title: Int, path: Int, spokenPath: Int, button: Int, first: Boolean, last: Boolean,
                           p: Palette, fonts: Fonts, action: () -> Unit) {
         val top = if (first) 24.dp else 6.dp
         val bottom = if (last) 24.dp else 6.dp
+        val spoken = stringResource(R.string.step_spoken, n, stringResource(title), stringResource(spokenPath))
+        val spokenButton = stringResource(R.string.step_button_spoken, stringResource(button), n)
         Column(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(top, top, bottom, bottom))
                 .background(p.surface)
                 .padding(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clearAndSetSemantics { contentDescription = spoken },
+                verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.align(Alignment.Top).size(40.dp).background(p.iconBg, CircleShape),
                     contentAlignment = Alignment.Center) {
                     Text(n.toString(),
@@ -333,7 +378,10 @@ class MainActivity : ComponentActivity() {
             }
             Button(
                 onClick = action,
-                modifier = Modifier.padding(start = 56.dp, top = 12.dp),
+                // Two steps have the same button: its spoken name says which one.
+                modifier = Modifier.padding(start = 56.dp, top = 12.dp)
+                    .focusOutline(p.fg, RoundedCornerShape(20.dp))
+                    .semantics { contentDescription = spokenButton },
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = p.button, contentColor = p.onButton),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
@@ -359,7 +407,7 @@ class MainActivity : ComponentActivity() {
                     })
                 }
                 // TalkBack: double-tap and hold. Not a focus stop for the D-pad.
-                .semantics { onLongClick(label = shareLabel) { shareReport(); true } }
+                .semantics { heading(); onLongClick(label = shareLabel) { shareReport(); true } }
                 .padding(start = 8.dp, bottom = 24.dp),
         )
     }
@@ -370,14 +418,16 @@ class MainActivity : ComponentActivity() {
         val top = if (first) 24.dp else 6.dp
         val bottom = if (last) 24.dp else 6.dp
         val record = record(spot)
+        val shape = RoundedCornerShape(top, top, bottom, bottom)
         Row(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .clip(shape)
                 .background(p.surface)
+                .focusOutline(p.line, shape)
                 // A row is a shortcut to its screen and never runs the check. With
                 // auto-tap on, screens with no direct link are reached by tapping
                 // through to them; without it, the closest link opens.
-                .clickable(role = Role.Button) {
+                .clickable(onClickLabel = stringResource(R.string.open_row), role = Role.Button) {
                     // During Check All, opening a page would land under the running check.
                     if (!AutoTapService.isRunning() && !AutoTapService.startOne(spot.id)) {
                         openManually(spot)
@@ -401,7 +451,7 @@ class MainActivity : ComponentActivity() {
                         color = if (Rows.warns(record)) p.warn else p.muted))
             }
             if (Rows.showsTick(record, now)) {
-                Icon(painterResource(R.drawable.ic_check), contentDescription = null,
+                Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.checked),
                     modifier = Modifier.size(22.dp), tint = p.good)
             }
         }
@@ -434,7 +484,7 @@ class MainActivity : ComponentActivity() {
         }
         Button(
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusOutline(p.fg, RoundedCornerShape(32.dp)),
             shape = RoundedCornerShape(32.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (running) p.surface else p.button,
@@ -526,9 +576,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        /** How long UpDroid must stay open during a run before that stops the run. */
+        const val STAYED_OPEN_MS = 600L
+
         /** Open in a fresh task, so an app that's already open (Play Store) goes to the page asked for. */
         const val FRESH = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     }
+}
+
+/** Marks the control a keyboard is on: Material's own highlight is too faint to see. Goes before clickable. */
+@Composable
+private fun Modifier.focusOutline(color: Color, shape: Shape): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    return onFocusChanged { focused = it.isFocused }
+        .then(if (focused) Modifier.border(3.dp, color, shape) else Modifier)
 }
 
 private class Fonts(val body: FontFamily, val title: FontFamily, val medium: FontFamily)

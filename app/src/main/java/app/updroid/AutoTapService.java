@@ -76,6 +76,9 @@ public class AutoTapService extends AccessibilityService {
     // the user switched to) is never pressed in.
     private final java.util.Set<String> spotPkgs = new java.util.HashSet<>();
     private long lastPressAt;     // when UpDroid last pressed something
+    private long lastBackAt;      // when UpDroid last pressed Back
+    private static final long OWN_BACK_MS = 3_000;
+    private static Boolean lastEnd;   // see takeEnd()
     private long foreignSince;    // when another app came to the front, 0 if it hasn't
     // A listed app this soon after a press is ours. The list is fixed, so a long
     // window is safe, and slow hand-offs (Settings to Play services) still count.
@@ -133,6 +136,21 @@ public class AutoTapService extends AccessibilityService {
 
     static void stopRun() {
         if (instance != null) instance.finish(false);
+    }
+
+    /**
+     * UpDroid pressed Back itself a moment ago, which can bring UpDroid's own
+     * screen up in passing: that isn't the user opening it.
+     */
+    static boolean justWentBack() {
+        return instance != null && System.currentTimeMillis() - instance.lastBackAt < OWN_BACK_MS;
+    }
+
+    /** How the last Check All ended, for the main screen to say once: null, or whether it finished. */
+    static Boolean takeEnd() {
+        Boolean end = lastEnd;
+        lastEnd = null;
+        return end;
     }
 
     @Override
@@ -220,6 +238,7 @@ public class AutoTapService extends AccessibilityService {
         // No events reached UpDroid since the last run: nodes Android cached then are stale.
         clearCache();
         running = true;
+        lastEnd = null;
         step = -1;
         nextStep();
     }
@@ -253,8 +272,10 @@ public class AutoTapService extends AccessibilityService {
         detailMissed = false;
         listedChecked = false;
         listedSweep = false;
-        overlay.show(single ? getString(R.string.opening) : (step + 1) + "/" + spots.size(),
-                getString(spot.titleRes));
+        String title = getString(spot.titleRes);
+        overlay.show(single ? getString(R.string.opening) : (step + 1) + "/" + spots.size(), title,
+                single ? getString(R.string.opening) + " " + title
+                        : getString(R.string.progress_spoken, step + 1, spots.size(), title));
 
         // Routes that aren't the real page (Settings home etc.) are only for
         // opening a row by hand: auto-tap has no way to navigate from there.
@@ -936,7 +957,8 @@ public class AutoTapService extends AccessibilityService {
         pressSig = snapshot().sig;
         if (pressedScreen == null) pressedScreen = lastScreen;
         if (overlay != null) overlay.show((step + 1) + "/" + spots.size(),
-                getString(spot.titleRes) + " · " + getString(R.string.waiting));
+                getString(spot.titleRes) + " · " + getString(R.string.waiting),
+                getString(R.string.progress_spoken, step + 1, spots.size(), getString(spot.titleRes)));
         handler.postDelayed(() -> awaitTick(spot), AFTER_CHECK_MS);
     }
 
@@ -1340,6 +1362,7 @@ public class AutoTapService extends AccessibilityService {
                     && Spots.PLAY_STORE.equals(activePackage())
                     && find(snap, new Spots.Tap(DETAIL_MARKERS.toArray(new String[0]))) != null;
         if (listOpen && backs < 3) {
+            lastBackAt = System.currentTimeMillis();
             performGlobalAction(GLOBAL_ACTION_BACK);
             handler.postDelayed(() -> closeServicesList(spot, backs + 1), 700);
             return;
@@ -1400,6 +1423,7 @@ public class AutoTapService extends AccessibilityService {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                     .putString("report.row", report.toString()).apply();
         } else {
+            lastEnd = completed;
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                     .putLong("run.time", System.currentTimeMillis())
                     .putString("report", report.toString()).apply();

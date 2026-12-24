@@ -11,6 +11,15 @@
     <string name="pixel_only_body">UpDroid works on Pixel phones only. Support for other Android phones is coming.</string>
     <string name="checking_tap_to_stop">Checking…  Tap to Stop</string>
     <string name="turn_on_autotap">Turn On Auto-Tap</string>
+    <!-- Spoken by TalkBack only: what a row's double-tap does, its green tick, and how Check All ended -->
+    <string name="open_row">open</string>
+    <string name="checked">Checked</string>
+    <string name="run_finished">Check All finished. Nothing needs you.</string>
+    <plurals name="run_finished_need_you">
+        <item quantity="one">Check All finished. %1$d needs you.</item>
+        <item quantity="other">Check All finished. %1$d need you.</item>
+    </plurals>
+    <string name="run_stopped">Check All stopped.</string>
     <string name="couldnt_open">Couldn\'t open %1$s</string>
     <string name="run_check_all_first">Run Check All first</string>
     <string name="share_report">Share Report</string>
@@ -24,11 +33,19 @@
     <string name="step2_path">⋮  ›  Allow restricted settings</string>
     <string name="step3_title">Turn On UpDroid</string>
     <string name="step3_path">UpDroid  ›  On</string>
+    <!-- Spoken by TalkBack only: each step as one item, with the symbols in words -->
+    <string name="step_spoken">Step %1$d of 3. %2$s. %3$s</string>
+    <string name="step1_spoken">UpDroid, then On, then OK.</string>
+    <string name="step2_spoken">More options, then Allow restricted settings.</string>
+    <string name="step3_spoken">UpDroid, then On.</string>
+    <string name="step_button_spoken">%1$s, step %2$d</string>
     <string name="open_accessibility">Open Accessibility</string>
     <string name="open_app_info">Open App Info</string>
 
     <!-- Progress card -->
     <string name="stop">Stop</string>
+    <!-- Spoken by TalkBack only: "2 of 5, Play Store" -->
+    <string name="progress_spoken">%1$d of %2$d, %3$s</string>
 
     <string name="opening">Opening</string>
     <string name="waiting">Waiting</string>

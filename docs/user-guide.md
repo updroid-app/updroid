@@ -38,7 +38,8 @@ UpDroid's colors follow your wallpaper, so yours may look different from these p
 
 Tap **Check All**. UpDroid opens each update screen in turn, presses its check button, waits for the result, and presses install or Update when it finds one.
 
-- A card shows the progress. Tap its **X** to stop.
+- A card shows the progress. Tap its **X** to stop, or just open UpDroid again.
+- With TalkBack on, UpDroid says each step and how the run ended.
 - System updates download only on Wi-Fi or another unmetered network.
 - UpDroid never restarts your phone. If an update needs a restart, it's left to you.
 

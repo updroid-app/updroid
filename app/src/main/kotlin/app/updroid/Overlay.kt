@@ -3,6 +3,8 @@ package app.updroid
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -29,8 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -61,11 +66,18 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     // What the card says; setting them redraws it.
     private var line1 by mutableStateOf("")
     private var line2 by mutableStateOf("")
+    private var spoken by mutableStateOf("")
+    private val handler = Handler(Looper.getMainLooper())
 
-    fun show(step: String, title: String) {
+    /** [say] is the same progress in words, for TalkBack: "2 of 5, Play Store". */
+    fun show(step: String, title: String, say: String) {
         if (card == null) add()
         line1 = step
         line2 = title
+        // A moment later: a live region speaks when its words change, not when the card
+        // first appears, and the page that's opening would talk over it.
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ spoken = say }, SPEAK_DELAY_MS)
     }
 
     /** True if a screen point falls on the card, so taps there would hit it. */
@@ -78,6 +90,8 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     }
 
     fun hide() {
+        handler.removeCallbacksAndMessages(null)
+        spoken = ""
         // Separately, so a frame that's already gone doesn't leave the card on screen.
         try {
             frame?.let { wm.removeView(it) }
@@ -102,7 +116,7 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
         val stop = c.getString(R.string.stop)
         val density = c.resources.displayMetrics.density
         // Leave room for the step number, the X and the screen edges.
-        val maxTitle = (c.resources.displayMetrics.widthPixels / density - 140).dp
+        val maxTitle = (c.resources.displayMetrics.widthPixels / density - 148).dp
 
         // A service window has no activity, so the views get their own lifecycle and
         // saved state for Compose to run against.
@@ -143,14 +157,24 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
                     .padding(start = 16.dp, top = 2.dp, end = 2.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(line1, style = TextStyle(fontSize = 13.sp, fontFamily = body, color = p.muted))
-                // Two lines at most, so a long status still fits at large font sizes.
-                Text(line2,
-                    style = TextStyle(fontSize = 14.sp, fontFamily = medium, color = p.fg),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = maxTitle).padding(start = 8.dp))
+                // TalkBack reads the two texts as one, and says it when it changes.
+                Row(
+                    Modifier.clearAndSetSemantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = spoken
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(line1, style = TextStyle(fontSize = 13.sp, fontFamily = body, color = p.muted))
+                    // Two lines at most, so a long status still fits at large font sizes.
+                    Text(line2,
+                        style = TextStyle(fontSize = 14.sp, fontFamily = medium, color = p.fg),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = maxTitle).padding(start = 8.dp))
+                }
                 Box(
-                    Modifier.size(40.dp, 36.dp)
+                    // Android's recommended smallest touch target.
+                    Modifier.size(48.dp)
                         // The window never takes keys, so no focus highlight on the X
                         // (it showed when the phone was in key mode, as in CI).
                         .focusProperties { canFocus = false }
@@ -197,6 +221,10 @@ internal class Overlay(private val c: Context, private val onCancel: Runnable) {
     }
 
     private fun dp(v: Int): Int = Math.round(v * c.resources.displayMetrics.density)
+
+    private companion object {
+        const val SPEAK_DELAY_MS = 700L
+    }
 
     /** Lifecycle and saved state for the overlay's Compose views: resumed until [destroy]. */
     private class WindowOwner : SavedStateRegistryOwner {
