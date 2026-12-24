@@ -59,13 +59,4 @@ class ReleasesTest {
     }
 
     @Test fun emptyNotesHaveNoPoints() = assertTrue(Releases.notes("\n \n").isEmpty())
-
-    @Test fun downloadsOnlyFromGitHub() {
-        assertTrue(Releases.mayDownloadFrom("https", "github.com"))
-        assertTrue(Releases.mayDownloadFrom("https", "release-assets.githubusercontent.com"))
-        assertFalse(Releases.mayDownloadFrom("http", "github.com"))
-        assertFalse(Releases.mayDownloadFrom("https", "github.com.example.com"))
-        assertFalse(Releases.mayDownloadFrom("https", "evilgithubusercontent.com"))
-        assertFalse(Releases.mayDownloadFrom("https", "example.com"))
-    }
 }

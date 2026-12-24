@@ -41,6 +41,17 @@ jobs:
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ./gradlew --no-daemon testSideloadDebugUnitTest lintSideloadRelease lintPlayRelease assembleSideloadRelease assemblePlayDebug assemblePlayRelease bundlePlayRelease
+      # Google Play Protect blocked 1.3 as harmful: it could go online and install apps.
+      # Without the install permission, a test copy was judged safe.
+      - name: Check the released version can't install apps
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          PERMS=$("$AAPT" dump permissions app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk)
+          echo "$PERMS"
+          grep -q '^package: app\.updroid' <<< "$PERMS" || { echo "::error::Couldn't read the permissions"; exit 1; }
+          if grep -q 'REQUEST_INSTALL_PACKAGES' <<< "$PERMS"; then
+            echo "::error::It asks to install apps, and Google Play Protect blocks that"; exit 1
+          fi
       # Google Play restricts these, and the consent screen promises no internet access.
       - name: Check the Play version leaves out what Play restricts
         run: |
@@ -124,7 +135,7 @@ jobs:
     # other-maker: UpDroid pretends the emulator is a Samsung phone (debug build
     # only) and must show just "Pixel Only for Now" and start no run.
     # play: the Google Play version, with its consent screen (its own script).
-    # update: 1 also builds a newer APK, to test UpDroid installing its own update.
+    # update: 1 also checks that Update, for a newer UpDroid, opens updroid.app.
     # green: 1 hides the wallpaper colors (debug build only) and checks UpDroid's
     # own green, light and dark; the other jobs show the wallpaper colors.
     strategy:
@@ -153,17 +164,6 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           # Once more if it fails: a dependency download sometimes does.
           ./gradlew --no-daemon assemble${{ matrix.build || 'SideloadDebug' }} || { sleep 20; ./gradlew --no-daemon assemble${{ matrix.build || 'SideloadDebug' }}; }
-      - name: Build a newer APK to update to
-        if: matrix.update
-        run: |
-          APK=app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
-          cp "$APK" this.apk
-          sed -i -E 's/^( *versionCode ).*/\19999/' app/build.gradle
-          # Once more if it fails: a dependency download sometimes does.
-          ./gradlew --no-daemon assembleSideloadDebug || { sleep 20; ./gradlew --no-daemon assembleSideloadDebug; }
-          cp "$APK" newer.apk
-          cp this.apk "$APK"
-          git checkout app/build.gradle
       # Android 17's emulator needs about 7.4 GB for its data partition, more than
       # the runner has free; drop toolchains UpDroid never uses.
       - name: Free disk space
@@ -186,7 +186,7 @@ jobs:
           # itself mid-run and adb dropped. The runner has 16 GB.
           ram-size: 4096M
           disable-animations: true
-          script: MAKER=${{ matrix.maker }} GREEN=${{ matrix.green }} FONT_SCALE=${{ matrix.font }} bash .github/${{ matrix.script || 'emulator-test.sh' }}
+          script: MAKER=${{ matrix.maker }} GREEN=${{ matrix.green }} UPDATE=${{ matrix.update }} FONT_SCALE=${{ matrix.font }} bash .github/${{ matrix.script || 'emulator-test.sh' }}
       # The results (report, screenshots, logs) are kept with the run.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

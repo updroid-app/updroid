@@ -49,7 +49,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -77,12 +76,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -187,7 +184,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        Updater.onPause()
         handler.removeCallbacksAndMessages(null)
         // Not endHandler: the end of a run opens this screen again, which pauses it for a
         // moment when it's already in front, and what sayEnd() has to say must survive that.
@@ -195,8 +191,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         endHandler.removeCallbacksAndMessages(null)
-        // UpDroid was closed: the service can keep it alive, but its update stops here.
-        if (isFinishing) Updater.stop(this)
         super.onDestroy()
     }
 
@@ -373,7 +367,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // ------------------------------------------------------------------
-    // A new version of UpDroid itself (Updater finds and installs it)
+    // A new version of UpDroid itself (Updater finds it, the website has it)
     // ------------------------------------------------------------------
 
     /** The line, once a newer version has been found, and its panel when it's open. */
@@ -408,21 +402,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Slides up with the notes and Update, which becomes the download's progress. Closing it stops a download. */
+    /** Slides up with the notes and Update, which opens the website. */
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun UpdatePanel(new: NewVersion, p: Palette, fonts: Fonts) {
         val body = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, fontFamily = fonts.body, color = p.muted)
-        val step = Updater.step
-        // One each, so Android's switch isn't explained half scrolled away. Not one inside key():
-        // Compose 1.13 then crashes when the progress bar appears.
-        val notesScroll = rememberScrollState()
-        val allowScroll = rememberScrollState()
         ModalBottomSheet(
-            onDismissRequest = {
-                showingUpdate = false
-                Updater.stop(this@MainActivity)
-            },
+            onDismissRequest = { showingUpdate = false },
             sheetState = rememberBottomSheetState(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded), // never half open
@@ -439,15 +425,13 @@ class MainActivity : ComponentActivity() {
             }
             Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
                 // Long notes scroll, and the button stays in view under them.
-                Column(Modifier.weight(1f, fill = false).verticalScroll(if (step == UpdateStep.ALLOW) allowScroll else notesScroll)) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     Text(
-                        if (step == UpdateStep.ALLOW) stringResource(R.string.allow_update_title)
-                        else stringResource(R.string.whats_new_in, new.name),
+                        stringResource(R.string.whats_new_in, new.name),
                         style = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontFamily = fonts.title, color = p.fg),
                         modifier = Modifier.semantics { heading() }.padding(bottom = 16.dp),
                     )
-                    if (step == UpdateStep.ALLOW) Text(stringResource(R.string.allow_update_body), style = body)
-                    else new.notes.forEach { note ->
+                    new.notes.forEach { note ->
                         Row(Modifier.semantics(mergeDescendants = true) {}.padding(bottom = 10.dp)) {
                             Text("•", style = body, modifier = Modifier.clearAndSetSemantics {}.padding(end = 10.dp))
                             Text(note, style = body)
@@ -455,47 +439,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                if (step == UpdateStep.DOWNLOADING) {
-                    DownloadBar(p)
-                    Spacer(Modifier.height(16.dp))
-                }
-                if (step == UpdateStep.DOWNLOAD_FAILED || step == UpdateStep.INSTALL_FAILED) {
-                    Text(
-                        stringResource(if (step == UpdateStep.DOWNLOAD_FAILED) R.string.couldnt_download
-                            else R.string.couldnt_install),
-                        style = body.copy(color = p.warn),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(bottom = 12.dp),
-                    )
-                }
-                // One button that changes, so TalkBack and the keyboard stay on it.
-                val downloading = step == UpdateStep.DOWNLOADING
-                WideButton(
-                    when (step) {
-                        UpdateStep.READY -> R.string.update
-                        UpdateStep.ALLOW -> R.string.open_settings
-                        UpdateStep.DOWNLOADING -> R.string.downloading_tap_to_stop
-                        else -> R.string.try_again
-                    },
-                    if (downloading) p.bg else p.button, if (downloading) p.fg else p.onButton, p, fonts,
-                    announce = downloading,
-                ) {
-                    when (step) {
-                        UpdateStep.ALLOW -> Updater.openSettings(this@MainActivity)
-                        UpdateStep.DOWNLOADING -> Updater.stop(this@MainActivity)
-                        else -> Updater.update(this@MainActivity)
-                    }
-                }
+                WideButton(R.string.update, p.button, p.onButton, p, fonts) { openSite() }
             }
         }
     }
 
-    @Composable
-    private fun DownloadBar(p: Palette) {
-        val size = Modifier.fillMaxWidth().height(4.dp)
-        val done = Updater.progress
-        if (done == null) LinearProgressIndicator(modifier = size, color = p.line, trackColor = p.bg)
-        else LinearProgressIndicator(progress = { done }, modifier = size, color = p.line, trackColor = p.bg,
-            gapSize = 0.dp, drawStopIndicator = {})
+    private fun openSite() {
+        try {
+            Updater.openSite(this)
+        } catch (e: ActivityNotFoundException) { // no browser
+            Toast.makeText(this, getString(R.string.couldnt_open, "updroid.app"), Toast.LENGTH_SHORT).show()
+        }
     }
 
     // ------------------------------------------------------------------
@@ -763,11 +717,7 @@ class MainActivity : ComponentActivity() {
                 label = R.string.check_all
                 // Auto-tap may have been switched off since this was drawn: then just redraw.
                 onClick = {
-                    if (AutoTapService.isOn()) {
-                        // The run must never meet Android's prompt for UpDroid's own update.
-                        Updater.stop(this)
-                        AutoTapService.startRun()
-                    } else render()
+                    if (AutoTapService.isOn()) AutoTapService.startRun() else render()
                 }
             }
             else -> {
@@ -784,13 +734,11 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun WideButton(
         label: Int, fill: Color, text: Color, p: Palette, fonts: Fonts,
-        announce: Boolean = false, // TalkBack says the new label when it changes to this one
         onClick: () -> Unit,
     ) {
         Button(
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth().focusOutline(p.fg, RoundedCornerShape(32.dp))
-                .semantics { if (announce) liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.fillMaxWidth().focusOutline(p.fg, RoundedCornerShape(32.dp)),
             shape = RoundedCornerShape(32.dp),
             colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = text),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 18.dp),

@@ -22,8 +22,9 @@ Only the latest release gets fixes. Updating to it is the way to get them.
 
 ## How UpDroid limits the damage
 
-- Up to 1.2, UpDroid has no internet permission. After 1.2, it goes online only to check for and download its own new version, from two fixed addresses on GitHub, and it sends nothing about you or your phone. The accessibility service never uses that code.
-- It installs a download only if it's UpDroid, newer, and signed with the same key, and only after you confirm in Android's own prompt. From GitHub's answer it uses only the version number and the notes, as plain text.
+- Up to 1.2, UpDroid has no internet permission. After 1.2, it goes online only to ask GitHub for its own new version, at a fixed address, and it sends nothing about you or your phone. The accessibility service never uses that code.
+- It has no permission to install apps: its Update button opens updroid.app, always the same address. From GitHub's answer it uses only the version number and the notes, as plain text.
+- 1.3 alone also downloaded and installed its own new version: only if it was UpDroid, newer, and signed with the same key, and only after you confirmed in Android's own prompt.
 - Its accessibility service gets screen events only during a Check All run you start. Between runs they're switched off.
 - During a run it presses only in the app an update page opened, never on the home screen or the taskbar, and never a restart button. If another app comes to the front, it stops pressing and leaves that row to you.
 - The run report stays on the phone, leaves out your Play account's email, and leaves it only if you share it yourself. UpDroid's data isn't backed up to the cloud.

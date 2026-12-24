@@ -2,6 +2,11 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
+## Unreleased
+
+- For a newer UpDroid, Update now opens [updroid.app](https://updroid.app), where you download it. UpDroid no longer downloads or installs its own updates, and no longer asks for the permission to install apps.
+- Google Play Protect blocked 1.3 as harmful. In our tests, being able to both go online and install apps caused it.
+
 ## 1.3 (2026-12-24)
 
 - UpDroid has a website, [updroid.app](https://updroid.app), with a user guide, the privacy policy, and support.

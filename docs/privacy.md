@@ -10,10 +10,11 @@ This page covers the UpDroid app for Android and its website.
 
 **UpDroid 1.2 and earlier** don't have Android's internet permission, so they can't send anything anywhere.
 
-**Versions after 1.2** go online only to check for and download their own new version, and send nothing about you:
+**Versions after 1.2** go online only for their own new version, and send nothing about you:
 
 - When you open UpDroid, once a day, it asks GitHub for the newest version and its release notes. If that fails, it tries again another time you open it.
-- If you tap **Update**, it downloads that version from GitHub. Android asks you before it's installed.
+- **Versions after 1.3**: if you tap **Update**, your browser opens this website, where you can download the new version. UpDroid itself downloads nothing.
+- **1.3**: if you tap **Update**, UpDroid downloads the new version from GitHub. Android asks you before it's installed.
 - UpDroid doesn't send your phone's model, its Android version, or any ID. GitHub sees your IP address and the time, as with any website, and handles them under [its privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). We don't see them.
 
 **The Google Play version** never goes online and doesn't have the internet permission. Google Play updates it.

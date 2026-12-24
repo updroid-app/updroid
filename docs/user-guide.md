@@ -62,11 +62,13 @@ UpDroid reads update screens in English and Spanish. In other languages, every r
 
 When a newer UpDroid is out, a line under **Check All** says so. UpDroid looks for one when you open it, once a day.
 
-1. Tap the line to read what's new, then tap **Update**.
-2. The first time, tap **Open Settings**, turn on **Allow from this source**, and go back.
-3. When Android asks, tap **Update**. If Play Protect asks to scan the app, tap **Scan app**. UpDroid closes to update. Open it again when it's done.
+1. Tap the line to read what's new, then tap **Update**. It opens [updroid.app](https://updroid.app).
+2. Download UpDroid there, and open the download.
+3. Tap **Update**. Your settings stay.
 
-UpDroid 1.2 and earlier don't have this. To update those, [install](#install) the newest version over them.
+UpDroid 1.3 downloads the new version itself. Tap **Update**, allow it to install apps when Android asks, and confirm.
+
+UpDroid 1.2 and earlier don't tell you. To update those, [install](#install) the newest version over them.
 
 ## Uninstall
 

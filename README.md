@@ -22,9 +22,10 @@ When a page didn't work out, its row turns red ("Needs you") with the path to ta
 Tap any row to open that page as a shortcut (UpDroid taps through menus where there's no
 direct link, such as Play Store > About). Rows never run a check; only Check All does.
 
-UpDroid goes online only to check for and download its own new version, and sends nothing about you
-(see [Privacy](#privacy)). When there is one, a line under Check All opens its release notes and an
-Update button. UpDroid 1.2 and earlier don't have this and have no internet permission.
+UpDroid goes online only to check for its own new version, and sends nothing about you
+(see [Privacy](#privacy)). When there is one, a line under Check All opens its release notes, and
+Update opens updroid.app, where you download it. (1.3 downloaded and installed it itself.) UpDroid 1.2
+and earlier don't have this and have no internet permission.
 It understands English and Spanish pages; in other languages every row ends as "Needs you".
 
 UpDroid needs Android 13 or later. Its colors follow your wallpaper (Material You), or are green on a phone
@@ -84,8 +85,8 @@ Released builds are the **sideload** flavor. A Play release needs more than a bu
 
 ## Privacy
 The full policy is [docs/privacy.md](docs/privacy.md).
-- UpDroid goes online only to check for and download its own new version, from GitHub. It sends
-  nothing about you; GitHub sees your phone's IP address, as with any download. UpDroid 1.2 and
+- UpDroid goes online only to ask GitHub for its own new version. (1.3 also downloaded it.) It sends
+  nothing about you; GitHub sees your phone's IP address, as with any website. UpDroid 1.2 and
   earlier have no internet permission at all. It has no ads, analytics, or accounts.
 - Its accessibility service reads the update pages' buttons and texts only during a Check All run
   you start. Between runs it gets no screen events at all.

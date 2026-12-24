@@ -220,8 +220,8 @@ adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui.xml
 grep -q 'Never checked' $OUT/ui.xml && problem "the rows didn't update after Check All"
 grep -q 'Needs you\|Just now\|min\. ago' $OUT/ui.xml || problem "no row shows a result after Check All"
 
-# UpDroid's own update, in the jobs that built a newer APK to update to.
-if [ -f "${NEWER:-newer.apk}" ] && [ "$RELEASE" != 1 ]; then
+# A newer UpDroid (UPDATE=1; debug build only, as it needs the update hook).
+if [ -n "${UPDATE:-}" ] && [ "$RELEASE" != 1 ]; then
   bash .github/emulator-update-test.sh || fail=1
 fi
 exit $fail

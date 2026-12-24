@@ -59,8 +59,4 @@ internal object Releases {
         .trimStart('#')
         .filterNot { it.isISOControl() }
         .trim()
-
-    /** The only places a download may come from: GitHub, and where GitHub keeps release files. */
-    fun mayDownloadFrom(protocol: String, host: String): Boolean =
-        protocol == "https" && (host == "github.com" || host.endsWith(".githubusercontent.com"))
 }
