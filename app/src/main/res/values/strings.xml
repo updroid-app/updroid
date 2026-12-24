@@ -34,7 +34,7 @@
     <!-- The Play version only: the consent screen, and the rows Check All leaves to the user -->
     <string name="consent_title">Let UpDroid Tap for You</string>
     <string name="consent_what">When you tap Check All, UpDroid opens three update screens, checks each one, and starts the updates it can.</string>
-    <string name="consent_how">To do this, it uses Android\'s accessibility service, which lets it read the screen and tap buttons.</string>
+    <string name="consent_how">To do this, it uses Android\'s accessibility service to read the text and buttons on those screens and tap for you.</string>
     <string name="consent_when_title">Only When You Ask</string>
     <string name="consent_when">It starts when you tap Check All and stops when the check is done.</string>
     <string name="consent_where_title">Only Update Screens</string>

@@ -82,12 +82,6 @@ public class AutoTapService extends AccessibilityService {
     // A listed app this soon after a press is ours. The list is fixed, so a long
     // window is safe, and slow hand-offs (Settings to Play services) still count.
     private static final long PRESS_HANDOFF_MS = 15_000;
-    /** The only apps a spot may be handed off to: Google's update pages and installers. */
-    private static final java.util.Set<String> HANDOFF_PKGS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "com.android.settings", "com.android.vending", "com.google.android.gms",
-            "com.google.android.modulemetadata", "com.google.android.packageinstaller",
-            "com.android.packageinstaller", "com.google.android.permissioncontroller",
-            "com.android.permissioncontroller"));
     private static final long FOREIGN_MS = 4_000;       // how long another app may stay in front
     // Longer on the home screen and in Recents: opening UpDroid from there stops the run,
     // and finding its icon with TalkBack takes a while.
@@ -426,7 +420,7 @@ public class AutoTapService extends AccessibilityService {
         // Counted from UpDroid's last press, or from when the spot's first screen
         // appeared (a route that opens Settings, which then hands off, can be slow).
         long since = Math.max(lastPressAt, openedAt);
-        if (now - since < PRESS_HANDOFF_MS && HANDOFF_PKGS.contains(active)) {
+        if (now - since < PRESS_HANDOFF_MS && UpdateApps.mayHandOff(active)) {
             // UpDroid's own press opened it (Settings handing off to Play services, say).
             spotPkgs.add(active);
             log("handed off to " + active);
@@ -477,10 +471,10 @@ public class AutoTapService extends AccessibilityService {
             // still names it, but the app in front now is the one the route opened.
             // Only once the page has changed since the launch, so the previous spot's
             // page in the same app is never taken for this one.
-            if (fg != null && !fg.equals(expectPkg) && !HANDOFF_PKGS.contains(fg) && tries >= 2
+            if (fg != null && !fg.equals(expectPkg) && !UpdateApps.mayHandOff(fg) && tries >= 2
                     && !snap.sig.isEmpty() && !snap.sig.equals(preLaunchSig)) {
                 String active = activePackage();
-                if (active != null && (active.equals(expectPkg) || HANDOFF_PKGS.contains(active))) {
+                if (active != null && (active.equals(expectPkg) || UpdateApps.mayHandOff(active))) {
                     log("passed over " + fg + ": " + active + " is in front");
                     fg = active;
                     lastScreen = active + "/?";
@@ -488,7 +482,7 @@ public class AutoTapService extends AccessibilityService {
             }
             // The first screen must be the app the route opens or one of Google's update
             // apps: anything else (a call screen, an app that popped up) is waited out.
-            if (fg != null && (fg.equals(expectPkg) || HANDOFF_PKGS.contains(fg))) {
+            if (fg != null && (fg.equals(expectPkg) || UpdateApps.mayHandOff(fg))) {
                 opened = true;
                 openedAt = System.currentTimeMillis();
                 startScreen = lastScreen;
@@ -1476,21 +1470,21 @@ public class AutoTapService extends AccessibilityService {
     // Reading the screen
     // ------------------------------------------------------------------
 
-    /** Root of every app window on screen except UpDroid's own. */
+    /** Root of every window of the update screens (see UpdateApps); no other app is read. */
     private List<AccessibilityNodeInfo> roots() {
         List<AccessibilityNodeInfo> out = new ArrayList<>();
-        // Every window except the keyboard, our own overlay and UpDroid's own
-        // screen. Menus and bottom sheets (Play Store's account menu) can be
-        // separate windows of other types.
+        // Menus and bottom sheets (Play Store's account menu) can be separate
+        // windows of other types, so only the keyboard and our own overlay are
+        // left out by type.
         for (AccessibilityWindowInfo w : getWindows()) {
             int type = w.getType();
             if (type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
                     || type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
             AccessibilityNodeInfo r = w.getRoot();
-            if (r != null && !isOurs(r) && !isSystemUi(r) && !isLauncher(r)) out.add(r);
+            if (r != null && UpdateApps.mayRead(r.getPackageName(), expectPkg)) out.add(r);
         }
         AccessibilityNodeInfo active = getRootInActiveWindow();
-        if (active != null && !isOurs(active) && !isSystemUi(active) && !isLauncher(active)
+        if (active != null && UpdateApps.mayRead(active.getPackageName(), expectPkg)
                 && !out.contains(active)) out.add(active);
         for (AccessibilityNodeInfo r : out) r.refresh();
         return out;
@@ -1530,11 +1524,6 @@ public class AutoTapService extends AccessibilityService {
      * Launcher, even when another home app is set). Its icons, such as a
      * pinned Settings on a tablet's taskbar, are never pressed.
      */
-    private boolean isLauncher(AccessibilityNodeInfo n) {
-        CharSequence pkg = n.getPackageName();
-        return pkg != null && isLauncher(pkg);
-    }
-
     private boolean isLauncher(CharSequence pkg) {
         if (recentsPkg == null) recentsPkg = recentsPackage();
         return (homePkg != null && !homePkg.isEmpty() && homePkg.contentEquals(pkg))
@@ -1554,16 +1543,6 @@ public class AutoTapService extends AccessibilityService {
             // fall through
         }
         return "com.google.android.apps.nexuslauncher";
-    }
-
-    private static boolean isSystemUi(AccessibilityNodeInfo n) {
-        CharSequence pkg = n.getPackageName();
-        return pkg != null && "com.android.systemui".contentEquals(pkg);
-    }
-
-    private boolean isOurs(AccessibilityNodeInfo n) {
-        CharSequence pkg = n.getPackageName();
-        return pkg != null && getPackageName().contentEquals(pkg);
     }
 
     /** Play's account button: its label goes on with the user's name and email. */

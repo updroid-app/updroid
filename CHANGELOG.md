@@ -6,6 +6,7 @@ What's new in each version of UpDroid. The section for a version becomes its rel
 
 - For a newer UpDroid, Update now opens [updroid.app](https://updroid.app), where you download it. UpDroid no longer downloads or installs its own updates, and no longer asks for the permission to install apps. If you're on 1.3, Update still installs this version for you, one last time.
 - Google Play Protect blocked 1.3 as harmful. In our tests, being able to both go online and install apps caused it.
+- During Check All, UpDroid now reads only the update screens. Before, if you switched to another app, UpDroid could read that app's text for a moment. It never tapped anything there, and nothing left your phone.
 
 ## 1.3 (2026-12-24)
 
