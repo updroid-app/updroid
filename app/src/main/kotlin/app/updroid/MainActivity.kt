@@ -303,6 +303,13 @@ class MainActivity : ComponentActivity() {
                             Page.SETUP -> SetupContent(p, fonts)
                         }
                     }
+                    if (page == Page.CONSENT) {
+                        // At the bottom of the screen, or after the text when that needs scrolling:
+                        // this column is at least as tall as the screen.
+                        Spacer(Modifier.weight(1f))
+                        TextLink(R.string.privacy_policy, 14.sp, p, fonts) { openPrivacyPolicy() }
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
         }
@@ -480,6 +487,15 @@ class MainActivity : ComponentActivity() {
             style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontFamily = fonts.body, color = p.muted,
                 textAlign = TextAlign.Center),
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 4.dp, end = 24.dp))
+    }
+
+    /** In the browser: this version has no internet access of its own. */
+    private fun openPrivacyPolicy() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY)))
+        } catch (e: ActivityNotFoundException) { // no browser
+            Toast.makeText(this, getString(R.string.couldnt_open, "updroid.app/privacy"), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun answerConsent(agreed: Boolean) {
@@ -832,6 +848,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val SETUP_STEPS = 3
+        const val PRIVACY_POLICY = "https://updroid.app/privacy/"
         const val SHOWING_UPDATE = "showingUpdate"
 
         /** Open in a fresh task, so an app that's already open (Play Store) goes to the page asked for. */

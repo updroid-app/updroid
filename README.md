@@ -77,7 +77,8 @@ Released builds are the **sideload** flavor. A Play release needs more than a bu
   `isAccessibilityTool`, which Play restricts, and sees only the System services components it lists.
   Without `isAccessibilityTool`, Android 17 hides the System update page and the Play Store's account
   menu from UpDroid, so there Check All covers the other three rows, and those two only open their screen.
-  It asks for consent before anything runs.
+  It asks for consent before anything runs, and that screen links to the privacy policy (Play requires
+  a link inside the app).
 - Sign it with a new upload key (Play App Signing), as an AAB, not an APK.
 - Raise `targetSdk` to the level Play requires at the time.
 - Test builds (`playDebug`) are `app.updroid.dev`, so they don't clash with the Play install.

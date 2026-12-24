@@ -47,6 +47,30 @@ shows 1-consent "Not Now"
 AGREE=$(at 1-consent Agree)
 [ -n "$AGREE" ] || problem "no Agree button"
 
+# The privacy policy, at the bottom of the screen, opens in the browser. Google Play requires the link.
+shows 1-consent "Privacy Policy"
+PRIVACY=$(at 1-consent "Privacy Policy")
+H=$(adb shell wm size | tail -1 | grep -oE 'x[0-9]+' | tr -d 'x\r')
+[ "${PRIVACY#* }" -gt $((H * 85 / 100)) ] || problem "Privacy Policy isn't at the bottom of the screen"
+adb logcat -c
+tap "$PRIVACY"
+# Chrome's first start can take a slow emulator a while: wait up to a minute for it.
+left=0
+for _ in $(seq 1 30); do
+  adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" > $OUT/privacy.txt
+  if [ -s $OUT/privacy.txt ] && ! grep -q "$PKG/" $OUT/privacy.txt; then left=1; break; fi
+  sleep 2
+done
+[ $left = 1 ] || problem "nothing opened over UpDroid after Privacy Policy"
+sleep 2; shot 1-privacy
+# Android logs what an app opens, with only the start of the address.
+adb logcat -d -s ActivityTaskManager | grep 'START u0' | tee $OUT/privacy-opened.txt
+grep -q 'act=android.intent.action.VIEW dat=https://updroid.app/' $OUT/privacy-opened.txt \
+  || problem "Privacy Policy didn't open updroid.app"
+adb shell am start -W -n $MAIN; sleep 3
+dump 1-consent-again
+shows 1-consent-again "Let UpDroid Tap for You"
+
 # 2. Not Now: one list of five shortcuts and a quiet way back.
 tap "$(at 1-consent 'Not Now')"
 dump 2-not-now

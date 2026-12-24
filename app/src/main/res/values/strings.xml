@@ -44,6 +44,7 @@
     <string name="agree">Agree</string>
     <string name="not_now">Not Now</string>
     <string name="not_now_note">Without this, you can still open each update screen from UpDroid and check it yourself.</string>
+    <string name="privacy_policy">Privacy Policy</string>
     <string name="check_yourself">Check Yourself</string>
     <string name="playstore_path">Profile › Settings › About</string>
 
