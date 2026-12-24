@@ -59,19 +59,26 @@ LINK=$(at 2-not-now "Turn On Check All")
 
 # 3. It isn't asked again, and the service refuses to run even when it's switched on.
 adb shell am force-stop $PKG
-adb shell settings put secure enabled_accessibility_services $SVC
-adb shell settings put secure accessibility_enabled 1
+sleep 3 # closing an app switches its service off, a moment later
+switch_on() {
+  adb shell settings put secure enabled_accessibility_services $SVC
+  adb shell settings put secure accessibility_enabled 1
+}
 bound() { adb shell dumpsys accessibility | grep -q "Bound services:{Service\[label=UpDroid"; }
-for i in $(seq 1 30); do
-  bound && break
-  if [ $((i % 5)) -eq 0 ]; then
-    adb shell settings put secure enabled_accessibility_services null; sleep 1
-    adb shell settings put secure enabled_accessibility_services $SVC
-    adb shell settings put secure accessibility_enabled 1
-  fi
-  sleep 2
-done
-bound || problem "the accessibility service wasn't bound"
+# On, and still on a moment later.
+stays_on() {
+  bound || switch_on
+  for i in $(seq 1 30); do
+    bound && sleep 3 && bound && return
+    if [ $((i % 5)) -eq 0 ]; then
+      adb shell settings put secure enabled_accessibility_services null; sleep 1
+      switch_on
+    fi
+    sleep 2
+  done
+  problem "the accessibility service wasn't bound"
+}
+stays_on
 adb logcat -c
 adb shell am start -W -n $MAIN --ez autorun true
 sleep 15
@@ -81,6 +88,7 @@ prefs | grep -q 'run.time' && problem "a run was saved without consent"
 
 # 4. The link asks again; Agree goes to the main screen, as the service is already on.
 tap "$LINK"; shot 4-asked-again
+stays_on
 tap "$AGREE"; shot 5-agreed
 prefs | grep -q 'name="consent" value="true"' || problem "Agree wasn't saved"
 
