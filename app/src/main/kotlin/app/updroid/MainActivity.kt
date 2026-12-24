@@ -98,8 +98,8 @@ class MainActivity : ComponentActivity() {
     private var frame by mutableIntStateOf(0)
     private var connectingSince = 0L
 
-    /** When the user opened UpDroid during a run, 0 if they didn't: that stops the run. */
-    private var openedDuringRun = 0L
+    /** For [sayEnd] alone: [render] keeps clearing the other one. */
+    private val endHandler = Handler(Looper.getMainLooper())
 
     /** Back on the setup screen returns to the main screen; elsewhere Back works as usual. */
     private val backFromSetup = object : OnBackPressedCallback(false) {
@@ -124,8 +124,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Read before a run can start below: only a run already under way counts.
-        openedDuringRun = if (AutoTapService.isRunning()) System.currentTimeMillis() else 0
         // Test hooks for the emulator checks in CI (debug builds only). "maker"
         // pretends the phone is another maker's; "green" hides the wallpaper colors
         // (before the first frame, which is when the colors are picked);
@@ -150,8 +148,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        openedDuringRun = 0
         handler.removeCallbacksAndMessages(null)
+        endHandler.removeCallbacksAndMessages(null)
     }
 
     // ------------------------------------------------------------------
@@ -161,16 +159,9 @@ class MainActivity : ComponentActivity() {
         if (showingSetup && AutoTapService.isOn()) showingSetup = false // setup finished
         backFromSetup.isEnabled = showingSetup
         // Opening UpDroid during a run stops it: the X on the progress card can't be
-        // reached by swiping in TalkBack or with a keyboard. It must stay open a moment
-        // first, as UpDroid's own Back presses can show this screen in passing.
-        if (openedDuringRun != 0L && AutoTapService.isRunning()) {
-            if (System.currentTimeMillis() - openedDuringRun < STAYED_OPEN_MS || AutoTapService.justWentBack()) {
-                frame++
-                handler.postDelayed({ render() }, 200)
-                return
-            }
-            AutoTapService.stopRun()
-        }
+        // reached by swiping in TalkBack or with a keyboard. When this screen shows by
+        // itself (a page closed, say), the run goes on: see OpenedByUser.
+        if (AutoTapService.userOpenedApp()) AutoTapService.stopRun()
         AutoTapService.takeEnd()?.let { sayEnd(it) }
         if (showingSetup) return
         frame++
@@ -196,10 +187,9 @@ class MainActivity : ComponentActivity() {
             need == 0 -> getString(R.string.run_finished)
             else -> resources.getQuantityString(R.plurals.run_finished_need_you, need, need)
         }
-        // After TalkBack has said this screen's name, or that would cut it off.
-        val root = window.decorView
+        // After TalkBack has said this screen's name, or that would cut it off (1 s was too soon).
         @Suppress("DEPRECATION") // still the plain way to say something that isn't on screen
-        root.postDelayed({ root.announceForAccessibility(words) }, 1_000)
+        endHandler.postDelayed({ window.decorView.announceForAccessibility(words) }, 2_500)
     }
 
     /** Auto-tap is switched on in Settings, though the service may not be connected yet. */
@@ -354,7 +344,7 @@ class MainActivity : ComponentActivity() {
                           p: Palette, fonts: Fonts, action: () -> Unit) {
         val top = if (first) 24.dp else 6.dp
         val bottom = if (last) 24.dp else 6.dp
-        val spoken = stringResource(R.string.step_spoken, n, stringResource(title), stringResource(spokenPath))
+        val spoken = stringResource(R.string.step_spoken, n, SETUP_STEPS, stringResource(title), stringResource(spokenPath))
         val spokenButton = stringResource(R.string.step_button_spoken, stringResource(button), n)
         Column(
             Modifier.fillMaxWidth()
@@ -576,8 +566,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        /** How long UpDroid must stay open during a run before that stops the run. */
-        const val STAYED_OPEN_MS = 600L
+        const val SETUP_STEPS = 3
 
         /** Open in a fresh task, so an app that's already open (Play Store) goes to the page asked for. */
         const val FRESH = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -589,7 +578,7 @@ class MainActivity : ComponentActivity() {
 private fun Modifier.focusOutline(color: Color, shape: Shape): Modifier {
     var focused by remember { mutableStateOf(false) }
     return onFocusChanged { focused = it.isFocused }
-        .then(if (focused) Modifier.border(3.dp, color, shape) else Modifier)
+        .border(3.dp, if (focused) color else Color.Transparent, shape)
 }
 
 private class Fonts(val body: FontFamily, val title: FontFamily, val medium: FontFamily)
