@@ -42,8 +42,23 @@ press() { # screen, label
   sleep 3
 }
 code() { adb shell dumpsys package $PKG | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1; }
+# Ends the test, with the details, if UpDroid has crashed: nothing after that would mean anything.
+crashed() {
+  adb logcat -d -b crash > $OUT/update-crash.txt
+  grep -qi 'app\.updroid' $OUT/update-crash.txt || return 0
+  cat $OUT/update-crash.txt
+  adb logcat -d -s UpDroid > $OUT/update-log.txt; cat $OUT/update-log.txt
+  problem "UpDroid crashed during its update (see update-crash.txt)"
+  exit 1
+}
 # Waits up to $2 seconds for a line in UpDroid's log.
-logged() { for _ in $(seq 1 "$2"); do adb logcat -d -s UpDroid | grep -q "$1" && return 0; sleep 1; done; return 1; }
+logged() {
+  for _ in $(seq 1 "$2"); do
+    adb logcat -d -s UpDroid | grep -q "$1" && return 0
+    crashed; sleep 1
+  done
+  return 1
+}
 
 adb logcat -c
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES default
@@ -88,6 +103,7 @@ adb shell chmod 644 /data/local/tmp/newer.apk
 adb shell "run-as $PKG sh -c 'mkdir -p files && cat /data/local/tmp/newer.apk > files/test-update.apk'"
 press update-5-refused "Try Again"
 sleep 5
+crashed
 dump update-6-prompt
 [ "$(code)" = "$before" ] || problem "the update was installed without asking"
 press update-6-prompt "Update"
@@ -112,5 +128,5 @@ adb shell am start -W -n $MAIN
 sleep 3
 adb exec-out screencap -p > $OUT/update-8-after.png
 adb logcat -d -s UpDroid > $OUT/update-log.txt; cat $OUT/update-log.txt
-adb logcat -d -b crash | grep -qi 'app\.updroid' && problem "UpDroid crashed during its update"
+crashed
 exit $fail
