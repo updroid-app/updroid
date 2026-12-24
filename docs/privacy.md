@@ -28,9 +28,11 @@ UpDroid uses an accessibility service to press the check and install buttons for
 - Works only when you start it: during Check All, which stops when the run ends, you tap **X**, or you open UpDroid, and when you tap a row that needs a few menu taps to reach its screen.
 - Gets no screen events at all between those.
 - Acts only in the update screens it opens: Settings, Google Play, and Google's update and installer apps.
-- Reads only those screens' buttons and text, to find the next button to press.
-- Never reads what's in other apps, on your home screen, or what you type.
+- Reads only those apps' buttons and text, to find the next button to press.
+- Never reads what's in other apps (in versions after 1.3) or on your home screen.
 - Never presses restart.
+
+**1.3 and earlier** could also read another app's text if you switched to that app during a run, or had it open beside the update screens. None of it was sent anywhere, but that app's button labels could end up in the report described below.
 
 ## Installed apps
 
