@@ -80,6 +80,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import java.util.Locale
 
 /**
@@ -149,7 +150,13 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacksAndMessages(null)
+        // Not endHandler: the end of a run opens this screen again, which pauses it for a
+        // moment when it's already in front, and what sayEnd() has to say must survive that.
+    }
+
+    override fun onDestroy() {
         endHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     // ------------------------------------------------------------------
@@ -189,7 +196,11 @@ class MainActivity : ComponentActivity() {
         }
         // After TalkBack has said this screen's name, or that would cut it off (1 s was too soon).
         @Suppress("DEPRECATION") // still the plain way to say something that isn't on screen
-        endHandler.postDelayed({ window.decorView.announceForAccessibility(words) }, 2_500)
+        val say = Runnable {
+            // Not over another app, if the user has left by then.
+            if (lifecycle.currentState == Lifecycle.State.RESUMED) window.decorView.announceForAccessibility(words)
+        }
+        endHandler.postDelayed(say, 2_500)
     }
 
     /** Auto-tap is switched on in Settings, though the service may not be connected yet. */
