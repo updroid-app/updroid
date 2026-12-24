@@ -107,6 +107,21 @@ crashed
 dump update-6-prompt
 [ "$(code)" = "$before" ] || problem "the update was installed without asking"
 press update-6-prompt "Update"
+# Play Protect may ask to scan it, as it has never seen this test build. The test doesn't
+# send it: Google shouldn't collect copies of app.updroid signed with a test key.
+for _ in 1 2 3 4 5; do
+  [ "$(code)" != "$before" ] && break
+  dump update-6-protect
+  if grep -qF "Install without scanning" $OUT/update-6-protect.xml; then
+    press update-6-protect "Install without scanning"
+    break
+  elif grep -qF "App scan recommended" $OUT/update-6-protect.xml; then
+    echo "::notice::Play Protect asked to scan the update"
+    press update-6-protect "More details"
+  else
+    sleep 3
+  fi
+done
 for _ in $(seq 1 30); do [ "$(code)" != "$before" ] && break; sleep 2; done
 after=$(code)
 echo "version code $before -> $after"

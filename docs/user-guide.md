@@ -64,7 +64,7 @@ When a newer UpDroid is out, a line under **Check All** says so. UpDroid looks f
 
 1. Tap the line to read what's new, then tap **Update**.
 2. The first time, tap **Open Settings**, turn on **Allow from this source**, and go back.
-3. When Android asks, tap **Update**. UpDroid closes to update. Open it again when it's done.
+3. When Android asks, tap **Update**. If Play Protect asks to scan the app, tap **Scan app**. UpDroid closes to update. Open it again when it's done.
 
 UpDroid 1.2 and earlier don't have this. To update those, [install](#install) the newest version over them.
 
