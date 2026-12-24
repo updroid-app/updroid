@@ -72,12 +72,13 @@ Android locks the accessibility switch for apps installed outside the Play Store
 Released builds are the **sideload** flavor. A Play release needs more than a build:
 - Build the **play** flavor (`./gradlew bundlePlayRelease`). It drops `QUERY_ALL_PACKAGES` and
   `isAccessibilityTool`, which Play restricts, and sees only the System services components it lists.
-  It is not equivalent and is untested: without `isAccessibilityTool`, Android hid the System
-  update and Play system update pages from UpDroid (seen on 0.8), so those rows may fail.
+  Without `isAccessibilityTool`, Android 17 hides the System update page and the Play Store's account
+  menu from UpDroid, so there Check All covers the other three rows, and those two only open their screen.
+  It asks for consent before anything runs.
 - Sign it with a new upload key (Play App Signing), as an AAB, not an APK.
 - Raise `targetSdk` to the level Play requires at the time.
-- Give test builds an `applicationIdSuffix ".dev"` so they don't clash with the Play install.
-- Play's accessibility-service declaration and a prominent disclosure for auto-tap are required.
+- Test builds (`playDebug`) are `app.updroid.dev`, so they don't clash with the Play install.
+- Play's accessibility-service declaration is required, and the privacy policy must cover this version.
 
 ## Privacy
 The full policy is [docs/privacy.md](docs/privacy.md).

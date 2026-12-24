@@ -184,4 +184,10 @@ if [ "$RELEASE" != 1 ]; then
   [ "$(count 'stopped in')" -gt "$stops" ] || problem "opening UpDroid from the home screen didn't stop the run"
   adb logcat -d -b crash | grep -qi 'app\.updroid' && problem "UpDroid crashed when opened during a run"
 fi
+
+# The rows must show the results without UpDroid being restarted. Last: uiautomator
+# switches the service off.
+adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui.xml
+grep -q 'Never checked' $OUT/ui.xml && problem "the rows didn't update after Check All"
+grep -q 'Needs you\|Just now\|min\. ago' $OUT/ui.xml || problem "no row shows a result after Check All"
 exit $fail

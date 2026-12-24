@@ -40,7 +40,13 @@ jobs:
         run: |
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon testSideloadDebugUnitTest lintSideloadRelease assembleSideloadRelease assemblePlayDebug
+          ./gradlew --no-daemon testSideloadDebugUnitTest lintSideloadRelease lintPlayRelease assembleSideloadRelease assemblePlayDebug assemblePlayRelease bundlePlayRelease
+      # Google Play restricts these, and the consent screen promises no internet access.
+      - name: Check the Play version leaves out what Play restricts
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          bash .github/check-play-apk.sh "$AAPT" app/build/outputs/apk/play/debug/app-play-debug.apk app.updroid.dev
+          bash .github/check-play-apk.sh "$AAPT" app/build/outputs/apk/play/release/app-play-release-unsigned.apk app.updroid
       - name: Show lint findings
         if: always()
         run: cat app/build/intermediates/lint_intermediate_text_report/sideloadRelease/*/lint-results-sideloadRelease.txt 2>/dev/null || echo "No lint report"
@@ -117,6 +123,7 @@ jobs:
     # images by point release (37.0, 37.1, 37.2); 37.2 is the newest stable.
     # other-maker: UpDroid pretends the emulator is a Samsung phone (debug build
     # only) and must show just "Pixel Only for Now" and start no run.
+    # play: the Google Play version, with its consent screen (its own script).
     # green: 1 hides the wallpaper colors (debug build only) and checks UpDroid's
     # own green, light and dark; the other jobs show the wallpaper colors.
     strategy:
@@ -128,6 +135,7 @@ jobs:
           - {name: tablet, api: 35, profile: pixel_tablet, font: '1.0'}
           - {name: latest, api: '37.2', profile: '', font: '1.0'}
           - {name: other-maker, api: 35, profile: '', font: '1.0', maker: Samsung, green: 1}
+          - {name: play, api: 35, profile: pixel_7, font: '1.0', build: PlayDebug, script: emulator-play-test.sh}
     name: emulator (${{ matrix.name }})
     # Not for a plain push to main: its PR already ran them, and its tag will again.
     if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')
@@ -142,7 +150,7 @@ jobs:
         run: |
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon assembleSideloadDebug
+          ./gradlew --no-daemon assemble${{ matrix.build || 'SideloadDebug' }}
       # Android 17's emulator needs about 7.4 GB for its data partition, more than
       # the runner has free; drop toolchains UpDroid never uses.
       - name: Free disk space
@@ -165,7 +173,7 @@ jobs:
           # itself mid-run and adb dropped. The runner has 16 GB.
           ram-size: 4096M
           disable-animations: true
-          script: MAKER=${{ matrix.maker }} GREEN=${{ matrix.green }} FONT_SCALE=${{ matrix.font }} bash .github/emulator-test.sh
+          script: MAKER=${{ matrix.maker }} GREEN=${{ matrix.green }} FONT_SCALE=${{ matrix.font }} bash .github/${{ matrix.script || 'emulator-test.sh' }}
       # The results (report, screenshots, logs) are kept with the run.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

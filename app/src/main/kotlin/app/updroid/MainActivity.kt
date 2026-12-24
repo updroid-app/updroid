@@ -26,6 +26,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -48,6 +50,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -78,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -85,15 +89,19 @@ import java.util.Locale
 
 /**
  * The UpDroid screen: five rows and a "Check All" button, and the auto-tap setup
- * steps in its place until auto-tap is on. All drawn with Compose.
+ * steps in its place until auto-tap is on. The Play version asks for consent first,
+ * and Check All covers three of its rows (see [Edition]). All drawn with Compose.
  */
 class MainActivity : ComponentActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var spots: List<Spots.Spot>
     private lateinit var prefs: SharedPreferences
-    /** The setup steps are showing instead of the rows. */
-    private var showingSetup by mutableStateOf(false)
+
+    private enum class Page { MAIN, CONSENT, SETUP }
+
+    /** What's showing: the rows, the Play version's consent screen or the setup steps. */
+    private var page by mutableStateOf(Page.MAIN)
 
     /** Bumped by [render]; the main screen reads it, so each bump redraws it. */
     private var frame by mutableIntStateOf(0)
@@ -102,10 +110,10 @@ class MainActivity : ComponentActivity() {
     /** For [sayEnd] alone: [render] keeps clearing the other one. */
     private val endHandler = Handler(Looper.getMainLooper())
 
-    /** Back on the setup screen returns to the main screen; elsewhere Back works as usual. */
-    private val backFromSetup = object : OnBackPressedCallback(false) {
+    /** Back returns to the main screen from setup and from a reopened consent screen; elsewhere it works as usual. */
+    private val backToMain = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            showingSetup = false
+            page = Page.MAIN
             render()
         }
     }
@@ -114,7 +122,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences(AutoTapService.PREFS, MODE_PRIVATE)
         spots = Spots.all()
-        onBackPressedDispatcher.addCallback(this, backFromSetup)
+        if (Edition.asksAtStart(BuildConfig.PLAY, Consent.answer(this))) page = Page.CONSENT
+        onBackPressedDispatcher.addCallback(this, backToMain)
         setContent { Screen() }
     }
 
@@ -163,15 +172,17 @@ class MainActivity : ComponentActivity() {
 
     private fun render() {
         handler.removeCallbacksAndMessages(null) // one refresh chain at a time
-        if (showingSetup && AutoTapService.isOn()) showingSetup = false // setup finished
-        backFromSetup.isEnabled = showingSetup
+        if (page == Page.SETUP && AutoTapService.isOn()) page = Page.MAIN // setup finished
+        // Leaving the first consent screen without an answer closes UpDroid.
+        backToMain.isEnabled = page != Page.MAIN && !Edition.asksAtStart(BuildConfig.PLAY, Consent.answer(this))
         // Opening UpDroid during a run stops it: the X on the progress card can't be
         // reached by swiping in TalkBack or with a keyboard. When this screen shows by
         // itself (a page closed, say), the run goes on: see OpenedByUser.
         if (AutoTapService.userOpenedApp()) AutoTapService.stopRun()
         AutoTapService.takeEnd()?.let { sayEnd(it) }
-        if (showingSetup) return
+        if (page == Page.SETUP) return
         frame++
+        if (page == Page.CONSENT) return
 
         // During a run, and right after an install or reboot while Android is still
         // connecting the service, refresh every second.
@@ -188,7 +199,7 @@ class MainActivity : ComponentActivity() {
 
     /** TalkBack says how Check All ended; without a screen reader this does nothing. */
     private fun sayEnd(finished: Boolean) {
-        val need = Rows.needYou(spots.map { record(it) })
+        val need = Rows.needYou(spots.filter { checks(it) }.map { record(it) })
         val words = when {
             !finished -> getString(R.string.run_stopped)
             need == 0 -> getString(R.string.run_finished)
@@ -245,7 +256,7 @@ class MainActivity : ComponentActivity() {
                         // status bar and the gesture bar and nothing scrolls under them.
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                         // A fresh scroll position for each screen.
-                        .verticalScroll(key(showingSetup) { rememberScrollState() }),
+                        .verticalScroll(key(page) { rememberScrollState() }),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = if (supported) Arrangement.Top else Arrangement.Center,
                 ) {
@@ -260,7 +271,11 @@ class MainActivity : ComponentActivity() {
                             .padding(start = 16.dp, top = 32.dp, end = 16.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.Top,
                     ) {
-                        if (showingSetup) SetupContent(p, fonts) else MainContent(p, fonts)
+                        when (page) {
+                            Page.MAIN -> MainContent(p, fonts)
+                            Page.CONSENT -> ConsentContent(p, fonts)
+                            Page.SETUP -> SetupContent(p, fonts)
+                        }
                     }
                 }
             }
@@ -268,18 +283,115 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun MainContent(p: Palette, fonts: Fonts) {
+    private fun ColumnScope.MainContent(p: Palette, fonts: Fonts) {
         @Suppress("UNUSED_VARIABLE") val drawn = frame // redraw on every render()
         Title(p, fonts)
-        val now = System.currentTimeMillis()
-        spots.forEachIndexed { i, spot ->
-            SpotRow(spot, i == 0, i == spots.lastIndex, now, p, fonts)
-            if (i < spots.lastIndex) Spacer(Modifier.height(2.dp))
-        }
-        Spacer(Modifier.height(24.dp))
         // The service state is read here, where each render() redraws, and passed
         // in: Compose cannot see it change, so the button must get it as arguments.
-        MainButton(AutoTapService.isRunning(), AutoTapService.isOn(), p, fonts)
+        // The rows get the time for the same reason: with nothing new passed in, Compose
+        // skips them, and they'd still say "Never checked" after a run.
+        val now = System.currentTimeMillis()
+        val on = AutoTapService.isOn() && Edition.mayRun(BuildConfig.PLAY, Consent.answer(this@MainActivity))
+        if (BuildConfig.PLAY && !on) {
+            // Check All is off: the rows are all shortcuts, and turning it on is only an offer.
+            SpotRows(spots, shortcuts = true, now = now, p = p, fonts = fonts)
+            Spacer(Modifier.height(12.dp))
+            TextLink(R.string.turn_on_autotap, 14.sp, p, fonts) {
+                page = if (Consent.answer(this@MainActivity) == true) Page.SETUP else Page.CONSENT
+                render()
+            }
+            return
+        }
+        SpotRows(spots.filter { checks(it) }, shortcuts = false, now = now, p = p, fonts = fonts)
+        Spacer(Modifier.height(24.dp))
+        MainButton(AutoTapService.isRunning(), on, p, fonts)
+        val others = spots.filterNot { checks(it) }
+        if (others.isEmpty()) return
+        Text(stringResource(R.string.check_yourself),
+            style = TextStyle(fontSize = 14.sp, fontFamily = fonts.medium, color = p.muted),
+            modifier = Modifier.semantics { heading() }.padding(start = 8.dp, top = 32.dp, bottom = 10.dp))
+        SpotRows(others, shortcuts = true, now = now, p = p, fonts = fonts)
+    }
+
+    /** Check All checks this row itself. */
+    private fun checks(spot: Spots.Spot) = Edition.checks(BuildConfig.PLAY, spot.id)
+
+    /** A group of rows, joined like one card. */
+    @Composable
+    private fun SpotRows(group: List<Spots.Spot>, shortcuts: Boolean, now: Long, p: Palette, fonts: Fonts) {
+        group.forEachIndexed { i, spot ->
+            SpotRow(spot, i == 0, i == group.lastIndex, shortcuts, now, p, fonts)
+            if (i < group.lastIndex) Spacer(Modifier.height(2.dp))
+        }
+    }
+
+    /** A quiet button: text only, in the middle, with a full-size touch area. */
+    @Composable
+    private fun ColumnScope.TextLink(label: Int, size: TextUnit, p: Palette, fonts: Fonts, onClick: () -> Unit) {
+        val shape = RoundedCornerShape(24.dp)
+        TextButton(
+            onClick = onClick,
+            modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp).focusOutline(p.fg, shape),
+            shape = shape,
+            colors = ButtonDefaults.textButtonColors(contentColor = p.line),
+        ) {
+            Text(stringResource(label), style = TextStyle(fontSize = size, fontFamily = fonts.medium))
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // The Play version's consent screen
+    // ------------------------------------------------------------------
+
+    @Composable
+    private fun ColumnScope.ConsentContent(p: Palette, fonts: Fonts) {
+        val title = stringResource(R.string.consent_title)
+        val body = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontFamily = fonts.body, color = p.muted)
+        Text(title,
+            style = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontFamily = fonts.title, color = p.fg),
+            modifier = Modifier.semantics { heading(); paneTitle = title }.padding(start = 8.dp, end = 8.dp, bottom = 14.dp))
+        Text(stringResource(R.string.consent_what), style = body,
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 14.dp))
+        Text(stringResource(R.string.consent_how), style = body,
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 24.dp))
+        Promise(R.string.consent_when_title, R.string.consent_when, first = true, p = p, fonts = fonts)
+        Spacer(Modifier.height(2.dp))
+        Promise(R.string.consent_where_title, R.string.consent_where, p = p, fonts = fonts)
+        Spacer(Modifier.height(2.dp))
+        Promise(R.string.consent_data_title, R.string.consent_data, last = true, p = p, fonts = fonts)
+        Spacer(Modifier.height(24.dp))
+        WideButton(R.string.agree, p.button, p.onButton, p, fonts) { answerConsent(true) }
+        Spacer(Modifier.height(4.dp))
+        TextLink(R.string.not_now, 17.sp, p, fonts) { answerConsent(false) }
+        Text(stringResource(R.string.not_now_note),
+            style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontFamily = fonts.body, color = p.muted,
+                textAlign = TextAlign.Center),
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 4.dp, end = 24.dp))
+    }
+
+    private fun answerConsent(agreed: Boolean) {
+        Consent.save(this, agreed)
+        page = if (agreed && !AutoTapService.isOn()) Page.SETUP else Page.MAIN
+        render()
+    }
+
+    @Composable
+    private fun Promise(title: Int, body: Int, first: Boolean = false, last: Boolean = false,
+                        p: Palette, fonts: Fonts) {
+        val top = if (first) 24.dp else 6.dp
+        val bottom = if (last) 24.dp else 6.dp
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .background(p.surface)
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
+            Text(stringResource(title),
+                style = TextStyle(fontSize = 17.sp, fontFamily = fonts.body, color = p.fg))
+            Text(stringResource(body),
+                style = TextStyle(fontSize = 14.sp, fontFamily = fonts.body, color = p.muted))
+        }
     }
 
     /** On a phone not made by Google, this is all UpDroid shows: no rows, no Check All, no setup. */
@@ -319,7 +431,7 @@ class MainActivity : ComponentActivity() {
             modifier = Modifier
                 .focusOutline(p.line, RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button) {
-                    showingSetup = false
+                    page = Page.MAIN
                     render()
                 }
                 .semantics { contentDescription = backLabel }
@@ -331,6 +443,14 @@ class MainActivity : ComponentActivity() {
             // The pane title makes TalkBack say that the screen changed.
             modifier = Modifier.semantics { heading(); paneTitle = title }.padding(start = 8.dp, bottom = 24.dp),
         )
+        if (BuildConfig.PLAY) {
+            // Android restricts this switch only for apps installed from outside a store.
+            SetupStep(1, R.string.step3_title, R.string.step3_path, R.string.step3_spoken, R.string.open_accessibility,
+                first = true, last = true, p = p, fonts = fonts, only = true) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+            return
+        }
         // Android only shows "Allow restricted settings" after you've tried
         // to turn the service on once, so the steps go in this order.
         SetupStep(1, R.string.step1_title, R.string.step1_path, R.string.step1_spoken, R.string.open_accessibility,
@@ -352,11 +472,14 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SetupStep(n: Int, title: Int, path: Int, spokenPath: Int, button: Int, first: Boolean, last: Boolean,
-                          p: Palette, fonts: Fonts, action: () -> Unit) {
+                          p: Palette, fonts: Fonts, only: Boolean = false, action: () -> Unit) {
         val top = if (first) 24.dp else 6.dp
         val bottom = if (last) 24.dp else 6.dp
-        val spoken = stringResource(R.string.step_spoken, n, SETUP_STEPS, stringResource(title), stringResource(spokenPath))
-        val spokenButton = stringResource(R.string.step_button_spoken, stringResource(button), n)
+        // A step on its own has no number.
+        val spoken = if (only) stringResource(title) + ". " + stringResource(spokenPath)
+            else stringResource(R.string.step_spoken, n, SETUP_STEPS, stringResource(title), stringResource(spokenPath))
+        val spokenButton = if (only) stringResource(button)
+            else stringResource(R.string.step_button_spoken, stringResource(button), n)
         Column(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(top, top, bottom, bottom))
@@ -365,12 +488,12 @@ class MainActivity : ComponentActivity() {
         ) {
             Row(Modifier.clearAndSetSemantics { contentDescription = spoken },
                 verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.align(Alignment.Top).size(40.dp).background(p.iconBg, CircleShape),
+                if (!only) Box(Modifier.align(Alignment.Top).size(40.dp).background(p.iconBg, CircleShape),
                     contentAlignment = Alignment.Center) {
                     Text(n.toString(),
                         style = TextStyle(fontSize = 16.sp, fontFamily = fonts.medium, color = p.iconFg))
                 }
-                Column(Modifier.padding(start = 16.dp)) {
+                Column(Modifier.padding(start = if (only) 4.dp else 16.dp)) {
                     Text(stringResource(title),
                         style = TextStyle(fontSize = 17.sp, fontFamily = fonts.body, color = p.fg))
                     Text(stringResource(path),
@@ -380,7 +503,7 @@ class MainActivity : ComponentActivity() {
             Button(
                 onClick = action,
                 // Two steps have the same button: its spoken name says which one.
-                modifier = Modifier.padding(start = 56.dp, top = 12.dp)
+                modifier = Modifier.padding(start = if (only) 4.dp else 56.dp, top = 12.dp)
                     .focusOutline(p.fg, RoundedCornerShape(20.dp))
                     .semantics { contentDescription = spokenButton },
                 shape = RoundedCornerShape(20.dp),
@@ -413,8 +536,9 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /** One row. [shortcut]: Check All doesn't cover it, so it shows no result, only that it opens a screen. */
     @Composable
-    private fun SpotRow(spot: Spots.Spot, first: Boolean, last: Boolean, now: Long,
+    private fun SpotRow(spot: Spots.Spot, first: Boolean, last: Boolean, shortcut: Boolean, now: Long,
                         p: Palette, fonts: Fonts) {
         val top = if (first) 24.dp else 6.dp
         val bottom = if (last) 24.dp else 6.dp
@@ -447,11 +571,15 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
                 Text(stringResource(spot.titleRes),
                     style = TextStyle(fontSize = 17.sp, fontFamily = fonts.body, color = p.fg))
-                Text(status(spot, record, now),
+                val line = if (shortcut) shortcutLine(spot) else status(spot, record, now)
+                if (line != null) Text(line,
                     style = TextStyle(fontSize = 14.sp, fontFamily = fonts.body,
-                        color = if (Rows.warns(record)) p.warn else p.muted))
+                        color = if (!shortcut && Rows.warns(record)) p.warn else p.muted))
             }
-            if (Rows.showsTick(record, now)) {
+            if (shortcut) {
+                Icon(painterResource(R.drawable.ic_open), contentDescription = null,
+                    modifier = Modifier.size(20.dp), tint = p.muted)
+            } else if (Rows.showsTick(record, now)) {
                 Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.checked),
                     modifier = Modifier.size(22.dp), tint = p.good)
             }
@@ -478,19 +606,21 @@ class MainActivity : ComponentActivity() {
             else -> {
                 label = R.string.turn_on_autotap
                 onClick = {
-                    showingSetup = true
+                    page = Page.SETUP
                     render()
                 }
             }
         }
+        WideButton(label, if (running) p.surface else p.button, if (running) p.fg else p.onButton, p, fonts, onClick)
+    }
+
+    @Composable
+    private fun WideButton(label: Int, fill: Color, text: Color, p: Palette, fonts: Fonts, onClick: () -> Unit) {
         Button(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().focusOutline(p.fg, RoundedCornerShape(32.dp)),
             shape = RoundedCornerShape(32.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (running) p.surface else p.button,
-                contentColor = if (running) p.fg else p.onButton,
-            ),
+            colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = text),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 18.dp),
         ) {
             Text(stringResource(label), style = TextStyle(fontSize = 17.sp, fontFamily = fonts.medium))
@@ -535,6 +665,10 @@ class MainActivity : ComponentActivity() {
             DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS,
                 DateUtils.FORMAT_ABBREV_RELATIVE).toString()
         }, words)
+
+    /** A shortcut row's second line: its version, or for Play Store the way to its update button. */
+    private fun shortcutLine(spot: Spots.Spot): String? =
+        if (spot.id == "playstore") getString(R.string.playstore_path) else version(spot)
 
     /** The version to show for a row, or null when there's no single version. */
     private fun version(spot: Spots.Spot): String? = when (spot.id) {

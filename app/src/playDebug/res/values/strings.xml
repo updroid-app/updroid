@@ -1,0 +1,4 @@
+<resources>
+    <!-- Test builds install next to the real app, so they need their own name -->
+    <string name="app_name">UpDroid Play Test</string>
+</resources>

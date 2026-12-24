@@ -114,6 +114,9 @@ public class AutoTapService extends AccessibilityService {
         // Pixel only for now: the app hides Check All elsewhere, and this
         // holds even if something calls it anyway.
         if (instance == null || !Maker.supported(Phone.maker())) return false;
+        // The Play version runs only once the user has agreed, even if the service was
+        // switched on in Settings without ever seeing the consent screen.
+        if (!Edition.mayRun(BuildConfig.PLAY, Consent.answer(instance))) return false;
         instance.begin();
         return true;
     }
@@ -124,7 +127,7 @@ public class AutoTapService extends AccessibilityService {
      * check; the user does that.
      */
     static boolean startOne(String spotId) {
-        if (instance == null || instance.running
+        if (instance == null || instance.running || !Edition.rowsUseService(BuildConfig.PLAY)
                 || !Maker.supported(Phone.maker())) return false;
         for (Spots.Spot s : Spots.all()) {
             if (s.id.equals(spotId)) {
@@ -229,7 +232,7 @@ public class AutoTapService extends AccessibilityService {
     // ------------------------------------------------------------------
 
     private void begin() {
-        begin(Spots.all());
+        begin(Spots.checked());
     }
 
     private void begin(List<Spots.Spot> list) {
@@ -279,6 +282,7 @@ public class AutoTapService extends AccessibilityService {
         detailMode = false;
         detailStarted = false;
         detailMissed = false;
+        detailUnmatched = false;
         listedChecked = false;
         listedSweep = false;
         String title = getString(spot.titleRes);
@@ -625,6 +629,7 @@ public class AutoTapService extends AccessibilityService {
                     }
                     String pkg = labels.get(clean(name));
                     if (pkg != null && !installed(pkg)) pkg = null;
+                    if (pkg == null && Edition.unmatchedNeedsUser(BuildConfig.PLAY)) detailUnmatched = true;
                     if (pkg != null && !detailQueue.contains(pkg) && detailQueue.size() < MAX_DETAILS) {
                         detailQueue.add(pkg);
                         detailNames.put(pkg, name);
@@ -635,6 +640,10 @@ public class AutoTapService extends AccessibilityService {
                 if (!detailQueue.isEmpty()) {
                     detailStarted = installStarted;  // buttons already pressed on this page
                     startDetails(spot);
+                    return;
+                }
+                if (detailUnmatched) {
+                    fail(spot, "component not recognized");
                     return;
                 }
                 if (installStarted) {
@@ -1139,6 +1148,7 @@ public class AutoTapService extends AccessibilityService {
     private final java.util.Map<String, String> detailNames = new java.util.HashMap<>();  // package -> name
     private boolean detailStarted;  // at least one of them started updating
     private boolean detailMissed;   // at least one couldn't be started
+    private boolean detailUnmatched; // at least one is unknown to the Play version: the user's turn
 
     private static final int MAX_DETAILS = 5;
     private boolean listedChecked;  // this spot's "Available updates" list was handled
@@ -1409,6 +1419,10 @@ public class AutoTapService extends AccessibilityService {
             return;
         }
         detailMode = false;
+        if (detailUnmatched) {
+            fail(spot, "component not recognized");
+            return;
+        }
         if (detailMissed) {
             log("-> Play is updating " + (detailStarted ? "the rest" : "it") + " in the background");
             record(spot, false, "background");
