@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -94,6 +95,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import java.util.Locale
 
@@ -422,6 +424,13 @@ class MainActivity : ComponentActivity() {
             containerColor = p.surface,
             contentColor = p.fg,
         ) {
+            // The panel is a window of its own, where Android would put a whiter strip
+            // behind the three navigation buttons.
+            val view = LocalView.current
+            SideEffect {
+                generateSequence(view.parent) { it.parent }.filterIsInstance<DialogWindowProvider>()
+                    .firstOrNull()?.window?.isNavigationBarContrastEnforced = false
+            }
             Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
                 // Long notes scroll, and the button stays in view under them.
                 Column(Modifier.weight(1f, fill = false).verticalScroll(if (step == UpdateStep.ALLOW) allowScroll else notesScroll)) {
