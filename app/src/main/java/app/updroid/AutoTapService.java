@@ -89,6 +89,10 @@ public class AutoTapService extends AccessibilityService {
             "com.android.packageinstaller", "com.google.android.permissioncontroller",
             "com.android.permissioncontroller"));
     private static final long FOREIGN_MS = 4_000;       // how long another app may stay in front
+    // Longer on the home screen and in Recents: opening UpDroid from there stops the run,
+    // and finding its icon with TalkBack takes a while.
+    private static final long HOME_MS = 30_000;
+    private boolean foreignHome;  // the app in front since then is the home screen or Recents
 
     private String lastScreen;    // last full-screen activity seen, "pkg/class"
     private final StringBuilder report = new StringBuilder();
@@ -403,8 +407,8 @@ public class AutoTapService extends AccessibilityService {
 
     /**
      * True when the app in front is one this spot may press in. Another app
-     * in front (the user went Home, or switched apps) is waited out briefly,
-     * then the spot ends as "Needs you". Unknown (no app window active, e.g.
+     * in front (the user went Home, or switched apps) is waited out (see
+     * foreignTooLong), then the spot ends as "Needs you". Unknown (no app window active, e.g.
      * the notification shade) counts as fine: SystemUI is never read anyway.
      */
     private boolean inSpotApp(Spots.Spot spot) {
@@ -425,8 +429,10 @@ public class AutoTapService extends AccessibilityService {
             foreignSince = 0;
             return true;
         }
-        if (foreignSince == 0) {
+        boolean home = isLauncher(active);
+        if (foreignSince == 0 || home != foreignHome) {
             foreignSince = now;
+            foreignHome = home;
             log("another app is in front (" + active + "): not pressing");
         }
         return false;
@@ -434,7 +440,8 @@ public class AutoTapService extends AccessibilityService {
 
     /** Another app stayed in front too long: stop this spot. */
     private boolean foreignTooLong() {
-        return foreignSince != 0 && System.currentTimeMillis() - foreignSince >= FOREIGN_MS;
+        return foreignSince != 0
+                && System.currentTimeMillis() - foreignSince >= (foreignHome ? HOME_MS : FOREIGN_MS);
     }
 
     private void tickInner() {
