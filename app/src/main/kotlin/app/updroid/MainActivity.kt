@@ -313,7 +313,7 @@ class MainActivity : ComponentActivity() {
                 .padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).background(p.iconBg, CircleShape),
+                Box(Modifier.align(Alignment.Top).size(40.dp).background(p.iconBg, CircleShape),
                     contentAlignment = Alignment.Center) {
                     Text(n.toString(),
                         style = TextStyle(fontSize = 16.sp, fontFamily = fonts.medium, color = p.iconFg))
@@ -380,7 +380,9 @@ class MainActivity : ComponentActivity() {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(40.dp).background(p.iconBg, CircleShape),
+            // Two lines of text are about as tall as the icon, so this looks centered. In a
+            // taller row the icon stays beside the title and the text grows down.
+            Box(Modifier.align(Alignment.Top).size(40.dp).background(p.iconBg, CircleShape),
                 contentAlignment = Alignment.Center) {
                 Icon(painterResource(spot.icon), contentDescription = null,
                     modifier = Modifier.size(24.dp), tint = p.iconFg)
