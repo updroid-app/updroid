@@ -406,6 +406,10 @@ class MainActivity : ComponentActivity() {
     private fun UpdatePanel(new: NewVersion, p: Palette, fonts: Fonts) {
         val body = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, fontFamily = fonts.body, color = p.muted)
         val step = Updater.step
+        // One each, so Android's switch isn't explained half scrolled away. Not one inside key():
+        // Compose 1.13 then crashes when the progress bar appears.
+        val notesScroll = rememberScrollState()
+        val allowScroll = rememberScrollState()
         ModalBottomSheet(
             onDismissRequest = {
                 showingUpdate = false
@@ -420,7 +424,7 @@ class MainActivity : ComponentActivity() {
         ) {
             Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
                 // Long notes scroll, and the button stays in view under them.
-                Column(Modifier.weight(1f, fill = false).verticalScroll(key(step == UpdateStep.ALLOW) { rememberScrollState() })) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(if (step == UpdateStep.ALLOW) allowScroll else notesScroll)) {
                     Text(
                         if (step == UpdateStep.ALLOW) stringResource(R.string.allow_update_title)
                         else stringResource(R.string.whats_new_in, new.name),
