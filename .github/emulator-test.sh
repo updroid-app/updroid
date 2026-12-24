@@ -21,8 +21,37 @@ adb install -r "$APK"
 # MAKER (debug build only) makes UpDroid treat the emulator as that maker's
 # phone: it should show only "Pixel Only for Now" and start no run.
 MAKER=${MAKER:-}
+# GREEN=1 (debug build only) hides the wallpaper colors, so UpDroid shows its green.
+GREEN=${GREEN:-}
+# Pictures of UpDroid's screen in green, light and dark (shot-green-*.png). Fails
+# if the background isn't the green palette's, or the button isn't green.
+green_shots() {
+  local mode night bg bad=0
+  for mode in light:no:F7F9F6 dark:yes:121412; do
+    IFS=: read -r mode night bg <<< "$mode"
+    adb shell cmd uimode night "$night"
+    sleep 5
+    adb exec-out screencap -p > "$OUT/shot-green-$mode.png"
+    adb exec-out screencap > "$OUT/screen.raw"
+    python3 - "$OUT/screen.raw" "$bg" "$MAKER" <<'PY' || { echo "::error::the green colors are wrong ($mode)"; bad=1; }
+import struct, sys
+raw = open(sys.argv[1], "rb").read()
+w, h = struct.unpack("<II", raw[:8])
+px = raw[len(raw) - w * h * 4:]
+# A point in the right margin, beside the rows.
+i = (h // 5 * w + w - 10) * 4
+bg = px[i:i + 3].hex().upper()
+button = sum(px[j:j + 3] == b"\x1a\x7f\x37" for j in range(0, len(px), 4))
+print(f"background {bg}, expected {sys.argv[2]}; {button} button pixels")
+sys.exit(bg != sys.argv[2] or (not sys.argv[3] and button < 5000))
+PY
+    rm -f "$OUT/screen.raw"
+  done
+  adb shell cmd uimode night no
+  return $bad
+}
 # Open the app once so it leaves the "never launched" state.
-adb shell am start -W -n app.updroid/.MainActivity ${MAKER:+--es maker "$MAKER"}
+adb shell am start -W -n app.updroid/.MainActivity ${MAKER:+--es maker "$MAKER"} ${GREEN:+--ez green true}
 sleep 3
 adb shell settings put secure enabled_accessibility_services app.updroid/app.updroid.AutoTapService
 adb shell settings put secure accessibility_enabled 1
@@ -65,6 +94,7 @@ if [ -n "$MAKER" ]; then
   adb logcat -d -s UpDroid > $OUT/updroid-log.txt
   # Run report lines are the only things UpDroid logs at Info.
   grep -q -E ' I UpDroid *:|^I/UpDroid' $OUT/updroid-log.txt && problem "UpDroid logged a run (see updroid-log.txt)"
+  if [ -n "$GREEN" ]; then green_shots || fail=1; fi
   # Read the screen's text last: uiautomator switches the service off.
   adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui.xml
   grep -q 'Pixel Only for Now' $OUT/ui.xml || problem "the screen doesn't say Pixel Only for Now"
@@ -98,6 +128,8 @@ done
 adb exec-out screencap -p > $OUT/shot-end.png
 adb logcat -d -t 3000 > $OUT/logcat.txt
 adb logcat -d -s UpDroid > $OUT/updroid-log.txt
+green_bad=0
+if [ -n "$GREEN" ]; then green_shots || green_bad=1; fi
 adb logcat -d -b crash > $OUT/crash.txt; cat $OUT/crash.txt
 if [ "$RELEASE" = 1 ]; then
   # A release build can't be read with run-as: its log is the report.
@@ -117,7 +149,7 @@ cat $OUT/report.txt
 # The run fails when UpDroid itself went wrong. The emulator has no Google
 # account, so most spots end as "Needs you": that alone isn't a failure.
 set +x
-fail=0
+fail=$green_bad
 problem() { echo "::error::$1"; fail=1; }
 grep -q '^NO REPORT' $OUT/report.txt && problem "no Check All report was saved"
 grep -q 'ERROR' $OUT/report.txt && problem "the report has an ERROR line"

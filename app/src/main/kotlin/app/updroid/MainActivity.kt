@@ -115,12 +115,18 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Test hooks for the emulator checks in CI (debug builds only). "maker"
-        // pretends the phone is another maker's; "autorun" starts Check All, which
-        // the service itself refuses on another maker's phone (CI checks that).
+        // pretends the phone is another maker's; "green" hides the wallpaper colors
+        // (before the first frame, which is when the colors are picked);
+        // "autorun" starts Check All, which the service itself refuses on another
+        // maker's phone (CI checks that).
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable && intent.hasExtra("maker")) {
             Phone.setTestMaker(this, intent.getStringExtra("maker"))
             intent.removeExtra("maker")
+        }
+        if (debuggable && intent.hasExtra("green")) {
+            Phone.setTestGreen(this, intent.getBooleanExtra("green", false))
+            intent.removeExtra("green")
         }
         Phone.load(this)
         if (debuggable && intent.getBooleanExtra("autorun", false) && AutoTapService.isOn()) {

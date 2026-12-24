@@ -37,7 +37,7 @@ internal class Palette private constructor(
 
     companion object {
         fun of(c: Context, dark: Boolean): Palette =
-            if (hasWallpaperColors(c)) wallpaper(c, dark) else green(dark)
+            if (hasWallpaperColors(c) && !Phone.hidesWallpaperColors()) wallpaper(c, dark) else green(dark)
 
         /**
          * Every phone has values for these system colors, but without wallpaper colors
