@@ -4,12 +4,13 @@
 # scripts/build-site.mjs. __VERSION__ in site/index.html becomes the newest release's version; the
 # Download button always points at the `latest` release's UpDroid.apk.
 #
-# Runs when the site changes on main, when a version tag is pushed, and by hand from the Actions tab.
+# Runs when the site changes on main, after a release (the Build APK workflow starts it), and by hand from
+# the Actions tab. Not when a version tag is pushed: the release still waits for an approval then.
 # A pull request that changes the site only builds the pages, from its own docs/, so a marked update that
 # breaks them fails there. It never deploys: the deploy job is skipped and nothing is uploaded.
 #
 # Before the first deploy: Settings > Pages > Source "GitHub Actions", and limit the github-pages
-# environment to main and v* tags. Set the custom domain updroid.app with the Pages API (gh api), never
+# environment to main. Set the custom domain updroid.app with the Pages API (gh api), never
 # on github.com, which commits with the account's profile name; no CNAME file in site/. DNS at the
 # registrar: A and AAAA on @, and a CNAME www -> updroid-app.github.io.
 name: Website
@@ -18,7 +19,6 @@ on:
   push:
     branches: [main]
     paths: ['site/**', 'docs/**', 'scripts/build-site.mjs', 'package.json', 'package-lock.json', '.github/workflows/website.yml']
-    tags: ['v*']
   pull_request:
     paths: ['site/**', 'docs/**', 'scripts/build-site.mjs', 'package.json', 'package-lock.json', '.github/workflows/website.yml']
   workflow_dispatch:
@@ -40,12 +40,19 @@ jobs:
         with:
           fetch-depth: 0 # tags
           persist-credentials: false
-      - name: Assemble the site
+      - name: Find the newest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # The newest version tag, not the latest published release: a release pushes main and its tag together,
-          # and this main run must not deploy the previous version over the tag's run.
-          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag=$(git tag -l 'v*' --sort=-v:refname | head -1); fi
-          if [ -z "$tag" ]; then echo "No version tag found" >&2; exit 1; fi
+          # The published one, not the newest tag: a tag can still be waiting for its approval.
+          tag=$(gh release view --json tagName --jq .tagName)
+          case "$tag" in v*) ;; *) echo "No release found (got '$tag')" >&2; exit 1;; esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Assemble the site
+        env:
+          tag: ${{ steps.release.outputs.tag }}
+        run: |
           npm ci --ignore-scripts --no-audit --no-fund # marked, at package-lock.json's version
           echo "Site for $tag"
           # The guide from the release's docs/, so it matches the download. A release made before the

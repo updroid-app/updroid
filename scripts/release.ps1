@@ -5,8 +5,10 @@
 # Before running: CHANGELOG.md has a "## x.y (yyyy-mm-dd)" section, app/build.gradle has
 # versionName 'x.y', and that commit ("UpDroid x.y") is pushed to main.
 #
-# The script checks both and that the commit's build on main passed, pushes the tag vx.y (its build publishes the GitHub release vx.y
-# and refreshes "latest"), waits for that release, then archives it with archive-release.ps1.
+# The script checks both and that the commit's build on main passed, pushes the tag vx.y, and waits
+# for the tag's build. That build stops before it publishes: try its signed APK on a phone, then approve
+# or reject it on the run's page. Once approved it publishes the GitHub release vx.y and refreshes
+# "latest", and the script archives the release with archive-release.ps1.
 
 #Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
@@ -37,16 +39,43 @@ if (-not $run) { throw "No Build APK run on main for $($sha.Substring(0, 7)) yet
 if ($run.status -ne 'completed') { throw "The Build APK run on main ($($run.databaseId)) hasn't finished; try again when it has" }
 if ($run.conclusion -ne 'success') { throw "The Build APK run on main ($($run.databaseId)) is '$($run.conclusion)': fix it before releasing" }
 
+# Without a required reviewer the tag's build would fail before publishing.
+$rules = gh api 'repos/{owner}/{repo}/environments/release' --jq '.protection_rules[].type' 2>$null
+if ($LASTEXITCODE -ne 0 -or $rules -notcontains 'required_reviewers') {
+    throw "The repository has no 'release' environment with a required reviewer (Settings > Environments)"
+}
+
 Write-Host "Releasing UpDroid $version from $($sha.Substring(0, 7))"
 git tag $tag $sha
 git push origin "refs/tags/${tag}"
 if ($LASTEXITCODE -ne 0) { throw "Could not push $tag" }
 
-# Wait for the tag's build to publish the release: it waits for the emulator run (about 15 minutes).
-for ($i = 0; $i -lt 210; $i++) {
-    gh release view $tag --json tagName 2>$null | Out-Null
-    if ($LASTEXITCODE -eq 0) { break }
+# Wait for the tag's build: about 15 minutes of tests, then the approval, which can take as long as it needs.
+$told = $false
+$quiet = 0 # polls without a run, or with one that isn't waiting for the approval
+while ($true) {
     Start-Sleep -Seconds 10
+    $run = gh run list --workflow build.yml --commit $sha --event push --branch $tag --limit 1 `
+        --json databaseId,status,conclusion,url 2>$null | ConvertFrom-Json | Select-Object -First 1
+    if ($run.status -eq 'completed') {
+        if ($run.conclusion -eq 'success') { break }
+        gh release view $tag --json tagName 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "The build of $tag is '$($run.conclusion)' and $tag isn't published: $($run.url)" }
+        # Published, but a later step failed, such as updating the website: still archive it.
+        Write-Warning "$tag is published, but its build is '$($run.conclusion)': $($run.url). If the website failed, run: gh workflow run website.yml --ref main"
+        break
+    }
+    if ($run.status -eq 'waiting') {
+        if (-not $told) {
+            $told = $true
+            Write-Host "$tag is built, signed, and tested, and nothing is published yet."
+            Write-Host "Get the signed APK:   gh run download $($run.databaseId) -n UpDroid-apk -D <folder>"
+            Write-Host "Approve or reject it: $($run.url)"
+            Write-Host "This window can be closed: after the approval, run scripts/archive-release.ps1 $tag"
+        }
+        continue
+    }
+    if (++$quiet -gt 210) { throw "The build of $tag didn't finish in 35 minutes; check the Build APK run for the tag" }
 }
 gh release view $tag --json url --jq .url
 if ($LASTEXITCODE -ne 0) { throw "Release $tag didn't appear; check the Build APK run for the tag" }
