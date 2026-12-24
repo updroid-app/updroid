@@ -24,16 +24,17 @@ MAKER=${MAKER:-}
 # GREEN=1 (debug build only) hides the wallpaper colors, so UpDroid shows its green.
 GREEN=${GREEN:-}
 # Pictures of UpDroid's screen in green, light and dark (shot-green-*.png). Fails
-# if the background isn't the green palette's, or the button isn't green.
+# if the background isn't the green palette's, or the row icons' circles aren't green
+# (the button can be pushed off a small screen by long rows).
 green_shots() {
-  local mode night bg bad=0
-  for mode in light:no:F7F9F6 dark:yes:121412; do
-    IFS=: read -r mode night bg <<< "$mode"
+  local mode night bg icon bad=0
+  for mode in light:no:F7F9F6:D0ECD6 dark:yes:121412:0F5223; do
+    IFS=: read -r mode night bg icon <<< "$mode"
     adb shell cmd uimode night "$night"
     sleep 5
     adb exec-out screencap -p > "$OUT/shot-green-$mode.png"
     adb exec-out screencap > "$OUT/screen.raw"
-    python3 - "$OUT/screen.raw" "$bg" "$MAKER" <<'PY' || { echo "::error::the green colors are wrong ($mode)"; bad=1; }
+    python3 - "$OUT/screen.raw" "$bg" "$icon" "$MAKER" <<'PY' || { echo "::error::the green colors are wrong ($mode)"; bad=1; }
 import struct, sys
 raw = open(sys.argv[1], "rb").read()
 w, h = struct.unpack("<II", raw[:8])
@@ -41,9 +42,10 @@ px = raw[len(raw) - w * h * 4:]
 # A point in the right margin, beside the rows.
 i = (h // 5 * w + w - 10) * 4
 bg = px[i:i + 3].hex().upper()
-button = sum(px[j:j + 3] == b"\x1a\x7f\x37" for j in range(0, len(px), 4))
-print(f"background {bg}, expected {sys.argv[2]}; {button} button pixels")
-sys.exit(bg != sys.argv[2] or (not sys.argv[3] and button < 5000))
+want = bytes.fromhex(sys.argv[3])
+icons = sum(px[j:j + 3] == want for j in range(0, len(px), 4))
+print(f"background {bg}, expected {sys.argv[2]}; {icons} icon pixels")
+sys.exit(bg != sys.argv[2] or (not sys.argv[4] and icons < 1000))
 PY
     rm -f "$OUT/screen.raw"
   done
