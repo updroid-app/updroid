@@ -8,7 +8,8 @@ UpDroid works on Pixel phones with Android 13 or later. On a phone from another 
 2. [Set up auto-tap](#set-up-auto-tap)
 3. [Check All](#check-all)
 4. [Rows](#rows)
-5. [Uninstall](#uninstall)
+5. [Update UpDroid](#update-updroid)
+6. [Uninstall](#uninstall)
 
 ## Install
 
@@ -56,6 +57,16 @@ Each row shows the version and when it was last checked.
 <img src="../site/images/guide/main-done-light.webp" data-light="../site/images/guide/main-done-light.webp" data-dark="../site/images/guide/main-done-dark.webp" width="300" height="669" alt="UpDroid after Check All: System Update, Google Play System Update, Google System Services, Play Store, and App Updates, each checked just now with a tick.">
 
 UpDroid reads update screens in English and Spanish. In other languages, every row ends as Needs you.
+
+## Update UpDroid
+
+When a newer UpDroid is out, a line under **Check All** says so. UpDroid looks for one when you open it, once a day.
+
+1. Tap the line to read what's new, then tap **Update**.
+2. The first time, tap **Open Settings**, turn on **Allow from this source**, and go back.
+3. When Android asks, tap **Update**. UpDroid closes to update. Open it again when it's done.
+
+UpDroid 1.2 and earlier don't have this. To update those, [install](#install) the newest version over them.
 
 ## Uninstall
 

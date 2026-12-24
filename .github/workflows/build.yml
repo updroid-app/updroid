@@ -133,16 +133,17 @@ jobs:
     # other-maker: UpDroid pretends the emulator is a Samsung phone (debug build
     # only) and must show just "Pixel Only for Now" and start no run.
     # play: the Google Play version, with its consent screen (its own script).
+    # update: 1 also builds a newer APK, to test UpDroid installing its own update.
     # green: 1 hides the wallpaper colors (debug build only) and checks UpDroid's
     # own green, light and dark; the other jobs show the wallpaper colors.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {name: phone, api: 35, profile: '', font: '1.0', green: 1}
-          - {name: min, api: 33, profile: '', font: '1.3'}
+          - {name: phone, api: 35, profile: '', font: '1.0', green: 1, update: 1}
+          - {name: min, api: 33, profile: '', font: '1.3', update: 1}
           - {name: tablet, api: 35, profile: pixel_tablet, font: '1.0'}
-          - {name: latest, api: '37.2', profile: '', font: '1.0'}
+          - {name: latest, api: '37.2', profile: '', font: '1.0', update: 1}
           - {name: other-maker, api: 35, profile: '', font: '1.0', maker: Samsung, green: 1}
           - {name: play, api: 35, profile: pixel_7, font: '1.0', build: PlayDebug, script: emulator-play-test.sh}
     name: emulator (${{ matrix.name }})
@@ -160,6 +161,16 @@ jobs:
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ./gradlew --no-daemon assemble${{ matrix.build || 'SideloadDebug' }}
+      - name: Build a newer APK to update to
+        if: matrix.update
+        run: |
+          APK=app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
+          cp "$APK" this.apk
+          sed -i -E 's/^( *versionCode ).*/\19999/' app/build.gradle
+          ./gradlew --no-daemon assembleSideloadDebug
+          cp "$APK" newer.apk
+          cp this.apk "$APK"
+          git checkout app/build.gradle
       # Android 17's emulator needs about 7.4 GB for its data partition, more than
       # the runner has free; drop toolchains UpDroid never uses.
       - name: Free disk space
@@ -266,8 +277,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" "UpDroid-$VERSION.apk" SHA256SUMS --title "UpDroid $VERSION" --notes-file notes.md --verify-tag
-          # "latest" keeps one stable link for downloading on the phone.
+          # "latest" keeps one stable link for downloading on the phone, and UpDroid updates itself from it.
+          # It goes first: UpDroid tells people about $TAG as soon as that release exists.
           cp "UpDroid-$VERSION.apk" UpDroid.apk
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest UpDroid.apk --target "$GITHUB_SHA" --title "UpDroid (latest release)" --notes "UpDroid $VERSION. Tap UpDroid.apk below to download it on your phone." --latest=false
+          gh release create "$TAG" "UpDroid-$VERSION.apk" SHA256SUMS --title "UpDroid $VERSION" --notes-file notes.md --verify-tag --latest

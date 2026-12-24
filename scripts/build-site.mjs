@@ -161,7 +161,7 @@ const read = (folder, name) => fs.readFileSync(path.join(folder, name), 'utf8').
 page({ dir: 'guide', md: read(guideDocs, 'user-guide.md'), title: 'UpDroid User Guide', withToc: true,
   desc: 'Install UpDroid, turn on auto-tap with Allow restricted settings, and run Check All.' });
 page({ dir: 'privacy', md: read(path.join(root, 'docs'), 'privacy.md'), title: 'UpDroid Privacy Policy',
-  desc: 'UpDroid has no internet permission and collects nothing about you.' });
+  desc: 'UpDroid collects nothing about you. It goes online only for its own new versions.' });
 page({ dir: 'support', md: read(path.join(root, 'docs'), 'support.md'), title: 'UpDroid Support',
   desc: 'Get help with UpDroid, report a problem, or report a security issue.' });
 

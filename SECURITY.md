@@ -13,7 +13,7 @@ UpDroid is a small Android app that opens a Pixel's update pages and presses the
 - UpDroid presses anything outside the update pages it opened (or the Google update apps and installers they hand off to), or presses anything when no Check All run is going.
 - UpDroid presses a restart button.
 - Text on a screen makes UpDroid run code, crash in a way someone could cause on purpose, or press something other than a check, install, or update button.
-- UpDroid sends data anywhere, or keeps more on the phone than its short run report.
+- UpDroid goes online for anything but its own new versions, sends anything about you or your phone, or keeps more on the phone than its short run report.
 - An APK on the releases page isn't signed with UpDroid's key, or doesn't match its `SHA256SUMS` file.
 
 ## Supported versions
@@ -22,7 +22,8 @@ Only the latest release gets fixes. Updating to it is the way to get them.
 
 ## How UpDroid limits the damage
 
-- UpDroid has no internet permission, so it can't send anything off the phone.
+- Up to 1.2, UpDroid has no internet permission. After 1.2, it goes online only to check for and download its own new version, from two fixed addresses on GitHub, and it sends nothing about you or your phone. The accessibility service never uses that code.
+- It installs a download only if it's UpDroid, newer, and signed with the same key, and only after you confirm in Android's own prompt. From GitHub's answer it uses only the version number and the notes, as plain text.
 - Its accessibility service gets screen events only during a Check All run you start. Between runs they're switched off.
 - During a run it presses only in the app an update page opened, never on the home screen or the taskbar, and never a restart button. If another app comes to the front, it stops pressing and leaves that row to you.
 - The run report stays on the phone, leaves out your Play account's email, and leaves it only if you share it yourself. UpDroid's data isn't backed up to the cloud.

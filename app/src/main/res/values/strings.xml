@@ -25,6 +25,20 @@
     <string name="share_report">Share Report</string>
     <string name="report_subject">UpDroid report</string>
 
+    <!-- UpDroid's own new versions (not in the Play version) -->
+    <string name="update_available">UpDroid %1$s Is Available</string>
+    <string name="whats_new">What\'s New</string>
+    <string name="whats_new_in">What\'s New in UpDroid %1$s</string>
+    <string name="update">Update</string>
+    <string name="allow_update_title">Allow UpDroid to Update Itself</string>
+    <!-- "Allow from this source" is the name of Android's own switch -->
+    <string name="allow_update_body">Android asks for this once. Turn on Allow from this source, then come back.</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="downloading_tap_to_stop">Downloading…  Tap to Stop</string>
+    <string name="couldnt_download">Couldn\'t Download the Update</string>
+    <string name="couldnt_install">Couldn\'t Install the Update</string>
+    <string name="try_again">Try Again</string>
+
     <!-- The Play version only: the consent screen, and the rows Check All leaves to the user -->
     <string name="consent_title">Let UpDroid Tap for You</string>
     <string name="consent_what">When you tap Check All, UpDroid opens three update screens, checks each one, and starts any updates it finds.</string>

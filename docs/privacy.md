@@ -1,14 +1,24 @@
 # Privacy Policy
 
-Effective date: December 22, 2026
+Effective date: December 24, 2026
 
 **UpDroid collects nothing about you.** No account, no analytics, no ads, and no tracking. We have no server.
 
 This page covers the UpDroid app for Android and its website.
 
-## No internet permission
+## Going online
 
-UpDroid doesn't have Android's internet permission and makes no network connections of its own, so it can't send anything anywhere. It only checks whether you're on Wi-Fi, so system updates download only on an unmetered network.
+**UpDroid 1.2 and earlier** don't have Android's internet permission, so they can't send anything anywhere.
+
+**Versions after 1.2** go online only to check for and download their own new version, and send nothing about you:
+
+- When you open UpDroid, once a day, it asks GitHub for the newest version and its release notes. If that fails, it tries again another time you open it.
+- If you tap **Update**, it downloads that version from GitHub. Android asks you before it's installed.
+- UpDroid doesn't send your phone's model, its Android version, or any ID. GitHub sees your IP address and the time, as with any website, and handles them under [its privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). We don't see them.
+
+**The Google Play version** never goes online and doesn't have the internet permission. Google Play updates it.
+
+UpDroid also checks whether you're on Wi-Fi, so system updates download only on an unmetered network.
 
 ## The accessibility service
 
@@ -27,7 +37,7 @@ UpDroid can see which apps are installed. It uses this only to match the names o
 
 ## On your phone
 
-UpDroid keeps each row's last version and check time on your phone, plus a short report of the last run and of the last row tap. The report holds the UpDroid and Android versions, the phone model and language, the steps UpDroid took, and the button labels it saw on the update screens, which can name apps waiting for an update. If another app comes to the front during a run, the report can name that app, but not what it shows. It leaves out your Play account's name and email.
+UpDroid keeps on your phone each row's last version and check time, any newer UpDroid version it found with its release notes, and a short report of the last run and of the last row tap. The report holds the UpDroid and Android versions, the phone model and language, the steps UpDroid took, and the button labels it saw on the update screens, which can name apps waiting for an update. If another app comes to the front during a run, the report can name that app, but not what it shows. It leaves out your Play account's name and email.
 
 The report leaves your phone only if you share it yourself (long-press the title). UpDroid's data isn't backed up to the cloud or copied to a new phone, and uninstalling UpDroid deletes it.
 

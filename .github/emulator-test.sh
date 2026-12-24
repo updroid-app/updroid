@@ -185,9 +185,14 @@ if [ "$RELEASE" != 1 ]; then
   adb logcat -d -b crash | grep -qi 'app\.updroid' && problem "UpDroid crashed when opened during a run"
 fi
 
-# The rows must show the results without UpDroid being restarted. Last: uiautomator
+# The rows must show the results without UpDroid being restarted. After the run checks: uiautomator
 # switches the service off.
 adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui.xml
 grep -q 'Never checked' $OUT/ui.xml && problem "the rows didn't update after Check All"
 grep -q 'Needs you\|Just now\|min\. ago' $OUT/ui.xml || problem "no row shows a result after Check All"
+
+# UpDroid's own update, in the jobs that built a newer APK to update to.
+if [ -f "${NEWER:-newer.apk}" ] && [ "$RELEASE" != 1 ]; then
+  bash .github/emulator-update-test.sh || fail=1
+fi
 exit $fail
