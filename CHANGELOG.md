@@ -2,6 +2,10 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
+## Unreleased
+
+- During Check All, UpDroid now reads only the update screens. Before, if you switched to another app, UpDroid could read that app's text for a moment. It never tapped anything there, and nothing left your phone.
+
 ## 1.3 (2026-12-24)
 
 - UpDroid has a website, [updroid.app](https://updroid.app), with a user guide, the privacy policy, and support.
