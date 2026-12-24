@@ -288,10 +288,13 @@ class MainActivity : ComponentActivity() {
         Title(p, fonts)
         // The service state is read here, where each render() redraws, and passed
         // in: Compose cannot see it change, so the button must get it as arguments.
+        // The rows get the time for the same reason: with nothing new passed in, Compose
+        // skips them, and they'd still say "Never checked" after a run.
+        val now = System.currentTimeMillis()
         val on = AutoTapService.isOn() && Edition.mayRun(BuildConfig.PLAY, Consent.answer(this@MainActivity))
         if (BuildConfig.PLAY && !on) {
             // Check All is off: the rows are all shortcuts, and turning it on is only an offer.
-            SpotRows(spots, shortcuts = true, p = p, fonts = fonts)
+            SpotRows(spots, shortcuts = true, now = now, p = p, fonts = fonts)
             Spacer(Modifier.height(12.dp))
             TextLink(R.string.turn_on_autotap, 14.sp, p, fonts) {
                 page = if (Consent.answer(this@MainActivity) == true) Page.SETUP else Page.CONSENT
@@ -299,7 +302,7 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
-        SpotRows(spots.filter { checks(it) }, shortcuts = false, p = p, fonts = fonts)
+        SpotRows(spots.filter { checks(it) }, shortcuts = false, now = now, p = p, fonts = fonts)
         Spacer(Modifier.height(24.dp))
         MainButton(AutoTapService.isRunning(), on, p, fonts)
         val others = spots.filterNot { checks(it) }
@@ -307,7 +310,7 @@ class MainActivity : ComponentActivity() {
         Text(stringResource(R.string.check_yourself),
             style = TextStyle(fontSize = 14.sp, fontFamily = fonts.medium, color = p.muted),
             modifier = Modifier.semantics { heading() }.padding(start = 8.dp, top = 32.dp, bottom = 10.dp))
-        SpotRows(others, shortcuts = true, p = p, fonts = fonts)
+        SpotRows(others, shortcuts = true, now = now, p = p, fonts = fonts)
     }
 
     /** Check All checks this row itself. */
@@ -315,8 +318,7 @@ class MainActivity : ComponentActivity() {
 
     /** A group of rows, joined like one card. */
     @Composable
-    private fun SpotRows(group: List<Spots.Spot>, shortcuts: Boolean, p: Palette, fonts: Fonts) {
-        val now = System.currentTimeMillis()
+    private fun SpotRows(group: List<Spots.Spot>, shortcuts: Boolean, now: Long, p: Palette, fonts: Fonts) {
         group.forEachIndexed { i, spot ->
             SpotRow(spot, i == 0, i == group.lastIndex, shortcuts, now, p, fonts)
             if (i < group.lastIndex) Spacer(Modifier.height(2.dp))

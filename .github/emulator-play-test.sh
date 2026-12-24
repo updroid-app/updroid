@@ -103,6 +103,8 @@ grep -q 'ERROR' $OUT/updroid-log.txt && problem "the log has an ERROR line"
 # 6. The screen after it, in two groups. Last: this switches the service off.
 dump 7-main
 shows 7-main "Check Yourself"
+grep -q 'Never checked' "$OUT/7-main.xml" && problem "the rows didn't update after Check All"
+grep -q 'Needs you\|Just now\|min\. ago' "$OUT/7-main.xml" || problem "no row shows a result after Check All"
 shows 7-main "Profile › Settings › About"
 adb logcat -d -b crash > $OUT/crash.txt; cat $OUT/crash.txt
 grep -qi 'app\.updroid' $OUT/crash.txt && problem "UpDroid crashed (see crash.txt)"
