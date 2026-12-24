@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /**
  * The colors of the screens and the progress card: the phone's own wallpaper
@@ -52,9 +53,12 @@ internal class Palette private constructor(
         private fun wallpaper(c: Context, dark: Boolean): Palette {
             val s = if (dark) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c)
             // Material's dark theme makes buttons pastel; a mid tone with white text
-            // looks like the green button.
+            // looks like the green button. The 500 tone alone measured 4.47:1 under white
+            // on a Pixel, just short of 4.5, so it leans a little toward the darker 600.
             return if (dark) {
-                Palette(true, s, Color(c.getColor(android.R.color.system_accent1_500)), Color.White, s.primary)
+                val button = lerp(Color(c.getColor(android.R.color.system_accent1_500)),
+                    Color(c.getColor(android.R.color.system_accent1_600)), 0.25f)
+                Palette(true, s, button, Color.White, s.primary)
             } else {
                 Palette(false, s, s.primary, s.onPrimary, s.primary)
             }
