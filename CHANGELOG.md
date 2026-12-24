@@ -2,7 +2,7 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
-## Unreleased
+## 1.2 (2026-12-23)
 
 - UpDroid now follows your phone's wallpaper colors (Material You): the background, the buttons, the row icons, and the frame and progress card shown during Check All. On a phone without wallpaper colors, they are green.
 - The icon is green (it was purple).
