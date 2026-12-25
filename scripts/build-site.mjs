@@ -62,6 +62,7 @@ const docStyle = `
   .doc th { font-weight: 600; background: var(--bg-soft); }
   .doc td:nth-child(2) { white-space: nowrap; }
   .doc img { display: block; max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); margin: 8px 0; }
+  .doc .nowrap { white-space: nowrap; }
   .doc .inline-toc { display: none; }
   @media (max-width: 900px) { .page { padding-top: 32px; } .doc .inline-toc { display: block; } }
   .guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
@@ -113,6 +114,8 @@ const page = ({ dir, md, title, desc, withToc }) => {
   body = body.replace(/"\.\.\/site\/images\//g, '"../images/');
   // The guide's own Contents list is kept for phones; wide screens get the sidebar instead
   body = body.replace(/<h2 id="contents">Contents<\/h2>\s*<ol>/, '<h2 id="contents" class="inline-toc">Contents</h2>\n<ol class="inline-toc">');
+  // Wi-Fi stays on one line (text only, never inside a tag)
+  body = body.replace(/>[^<]+/g, text => text.replaceAll('Wi-Fi', '<span class="nowrap">Wi-Fi</span>'));
   const article = `<article class="doc" data-page="${dir}">\n${body}</article>`;
   const html = `<!doctype html>
 <html lang="en">
