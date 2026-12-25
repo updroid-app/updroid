@@ -32,7 +32,7 @@ UpDroid uses an accessibility service to press the check and install buttons for
 - Never reads what's in other apps (in versions after 1.3) or on your home screen.
 - Never presses restart.
 
-**1.3 and earlier** could also read another app's text if you switched to that app during a run, or had it open beside the update screens. None of it was sent anywhere, but that app's button labels could end up in the report described below.
+**1.3 and earlier** could also read another app's text if you switched to that app during a run, or had it open beside the update screens. None of it was sent anywhere, but that app's button labels could end up in the report described below. If it was open beside them, UpDroid could also press a button there whose label matched one it was looking for, such as **Update**.
 
 ## Installed apps
 
