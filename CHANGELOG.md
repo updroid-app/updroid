@@ -2,6 +2,10 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
+## Unreleased
+
+- During Check All, UpDroid now skips any box you can type in, such as Google Play's search box, instead of reading what's in it.
+
 ## 1.4 (2026-12-24)
 
 - For a newer UpDroid, Update now opens [updroid.app](https://updroid.app), where you download it. UpDroid no longer downloads or installs its own updates, and no longer asks for the permission to install apps. If you're on 1.3, Update still installs this version for you, one last time.

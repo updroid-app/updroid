@@ -90,7 +90,7 @@ The full policy is [docs/privacy.md](docs/privacy.md).
   nothing about you; GitHub sees your phone's IP address, as with any website. UpDroid 1.2 and
   earlier have no internet permission at all. It has no ads, analytics, or accounts.
 - Its accessibility service reads the update pages' buttons and texts only during a Check All run
-  you start. Between runs it gets no screen events at all.
+  you start. Versions after 1.4 skip any box you can type in. Between runs it gets no screen events at all.
 - It keeps a short report of the last run (and of the last row tap) on the phone: the UpDroid and Android versions, the phone
   model and language, the steps it took, and the button labels it saw on the update pages (which can
   name apps or components waiting for an update). The report leaves out your Play account's email. It

@@ -1298,7 +1298,7 @@ public class AutoTapService extends AccessibilityService {
     private static boolean rowHasInstall(AccessibilityNodeInfo row, Spots.Spot spot) {
         for (int i = 0; i < row.getChildCount(); i++) {
             AccessibilityNodeInfo c = row.getChild(i);
-            if (c == null) continue;
+            if (c == null || isTypedIn(c)) continue;
             CharSequence t = c.getText() != null ? c.getText() : c.getContentDescription();
             if (t != null && isInstallLabel(t.toString().trim(), spot)) return true;
             if (rowHasInstall(c, spot)) return true;
@@ -1581,6 +1581,14 @@ public class AutoTapService extends AccessibilityService {
     }
 
     /**
+     * A box people type in, such as a search or password box. UpDroid promises
+     * never to read what they type, so it skips the box and everything in it.
+     */
+    private static boolean isTypedIn(AccessibilityNodeInfo n) {
+        return n.isEditable() || n.isPassword();
+    }
+
+    /**
      * Walks the screen once. (findAccessibilityNodeInfosByText would be
      * cheaper, but Compose screens like the Play Store don't support it.)
      */
@@ -1595,7 +1603,7 @@ public class AutoTapService extends AccessibilityService {
             int seen = 0;
             while (!queue.isEmpty() && seen++ < 2500) {
                 AccessibilityNodeInfo n = queue.poll();
-                if (n == null) continue;
+                if (n == null || isTypedIn(n)) continue;
                 if (n.isVisibleToUser()) {
                     CharSequence t = n.getText() != null ? n.getText() : n.getContentDescription();
                     if (t != null && t.length() > 0) {
