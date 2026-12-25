@@ -4,6 +4,7 @@
 OUT=emulator-out
 PKG=app.updroid
 MAIN=$PKG/.MainActivity
+. "$(dirname "$0")/emulator-google-updates.sh"
 fail=0
 problem() { echo "::error::$1"; fail=1; }
 # The screen's texts and spoken names. uiautomator suspends the service while it reads.
@@ -64,14 +65,10 @@ shows update-2-notes "in UpDroid 9.9"
 shows update-2-notes "Second test note."
 
 # Android logs what an app opens, with only the start of the address.
-press update-2-notes "Update"
-# Chrome's first start can take a slow emulator a while: wait up to a minute for it.
 left=0
-for _ in $(seq 1 30); do
-  adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" > $OUT/update-3.txt
-  if [ -s $OUT/update-3.txt ] && ! grep -q 'app\.updroid/' $OUT/update-3.txt; then left=1; break; fi
-  sleep 2
-done
+UPDATE_BUTTON=$(at update-2-notes "Update")
+if [ -n "$UPDATE_BUTTON" ]; then tap_opens_chrome "$UPDATE_BUTTON" $OUT/update-3.txt && left=1
+else problem 'update-2-notes: no "Update" to tap'; : > $OUT/update-3.txt; fi
 cat $OUT/update-3.txt
 sleep 2
 adb exec-out screencap -p > $OUT/update-3-site.png

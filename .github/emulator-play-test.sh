@@ -8,9 +8,13 @@ PKG=app.updroid.dev
 MAIN=$PKG/app.updroid.MainActivity
 SVC=$PKG/app.updroid.AutoTapService
 mkdir -p $OUT
+. "$(dirname "$0")/emulator-google-updates.sh"
 adb wait-for-device
 adb shell getprop ro.build.fingerprint > $OUT/device.txt
 sleep 60 # let the freshly booted emulator settle
+{ set +x; } 2>/dev/null
+wait_for_google_updates | tee $OUT/google-apps.txt
+set -x
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb install -r app/build/outputs/apk/play/debug/app-play-debug.apk
 set +x
@@ -53,15 +57,7 @@ PRIVACY=$(at 1-consent "Privacy Policy")
 H=$(adb shell wm size | tail -1 | grep -oE 'x[0-9]+' | tr -d 'x\r')
 [ "${PRIVACY#* }" -gt $((H * 85 / 100)) ] || problem "Privacy Policy isn't at the bottom of the screen"
 adb logcat -c
-tap "$PRIVACY"
-# Chrome's first start can take a slow emulator a while: wait up to a minute for it.
-left=0
-for _ in $(seq 1 30); do
-  adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" > $OUT/privacy.txt
-  if [ -s $OUT/privacy.txt ] && ! grep -q "$PKG/" $OUT/privacy.txt; then left=1; break; fi
-  sleep 2
-done
-[ $left = 1 ] || problem "nothing opened over UpDroid after Privacy Policy"
+[ -n "$PRIVACY" ] && tap_opens_chrome "$PRIVACY" $OUT/privacy.txt || problem "nothing opened over UpDroid after Privacy Policy"
 sleep 2; shot 1-privacy
 # Android logs what an app opens, with only the start of the address.
 adb logcat -d -s ActivityTaskManager | grep 'START u0' | tee $OUT/privacy-opened.txt

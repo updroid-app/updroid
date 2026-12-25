@@ -4,14 +4,19 @@
 set -x
 OUT=emulator-out
 mkdir -p $OUT
+. "$(dirname "$0")/emulator-google-updates.sh"
 adb wait-for-device
 adb shell getprop ro.build.fingerprint > $OUT/device.txt
 adb shell wm size >> $OUT/device.txt
 # Larger text when the job asks for it (FONT_SCALE, 1.0 by default).
 adb shell settings put system font_scale "${FONT_SCALE:-1.0}"
 # Let the freshly booted emulator settle, so 'isn't responding' popups
-# from its own apps don't cover the screens.
+# from its own apps don't cover the screens, and finish updating its Google apps.
+# (The other-maker job never opens them.)
 sleep 60
+{ set +x; } 2>/dev/null
+[ -n "${MAKER:-}" ] || wait_for_google_updates | tee $OUT/google-apps.txt
+set -x
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 # RELEASE=1 tests the shrunk, signed release APK (APK=its path) the way a person
 # would: it has no test hook, so the run starts from the Check All button.
@@ -80,15 +85,8 @@ SYS_PID=$(adb shell pidof system_server | tr -d '\r')
 # emulator starts, and the release run's report is read from the log.
 adb logcat -G 16M || echo "::warning::the log's size couldn't be set, so its start may get lost"
 adb logcat -c
-# The emulator updates its own Google apps, and one being updated can't open its
-# screens: a different version after the run can explain a page that didn't open.
-google_apps() {
-  local p
-  for p in com.google.android.gms com.android.vending; do
-    echo "$1: $p $(adb shell dumpsys package $p | grep -m2 -E 'versionName|lastUpdateTime' | tr -s ' \r\n' ' ')"
-  done | tee -a $OUT/google-apps.txt
-}
-google_apps before
+# A different version after the run can explain a page that didn't open.
+google_versions | sed 's/^/before: /' | tee -a $OUT/google-apps.txt
 if [ -n "$MAKER" ]; then
   set +x
   fail=0
@@ -164,7 +162,7 @@ for i in $(seq 1 40); do
   adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" >> $OUT/activities.txt
 done
 adb exec-out screencap -p > $OUT/shot-end.png
-google_apps after
+google_versions | sed 's/^/after: /' | tee -a $OUT/google-apps.txt
 adb logcat -d > $OUT/logcat.txt
 adb logcat -d -s UpDroid > $OUT/updroid-log.txt
 green_bad=0
