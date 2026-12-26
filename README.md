@@ -32,7 +32,7 @@ UpDroid needs Android 13 or later. Its colors follow your wallpaper (Material Yo
 without wallpaper colors.
 
 UpDroid works on Pixel phones only for now. On a phone from another maker it shows "Pixel Only for
-Now" and only tells you about new versions of itself. Support for other Android phones is coming, Samsung first.
+Now", tells you about new versions of itself, and links to the privacy policy. Support for other Android phones is coming, Samsung first.
 
 ## Getting it on your phone
 
@@ -77,7 +77,7 @@ Released builds are the **sideload** flavor. A Play release needs more than a bu
   `isAccessibilityTool`, which Play restricts, and sees only the System services components it lists.
   Without `isAccessibilityTool`, Android 17 hides the System update page and the Play Store's account
   menu from UpDroid, so there Check All covers the other three rows, and those two only open their screen.
-  It asks for consent before anything runs, and that screen links to the privacy policy (Play requires
+  It asks for consent before anything runs. That screen and "Pixel Only for Now" link to the privacy policy (Play requires
   a link inside the app).
 - Sign it with a new upload key (Play App Signing), as an AAB, not an APK.
 - Raise `targetSdk` to the level Play requires at the time.

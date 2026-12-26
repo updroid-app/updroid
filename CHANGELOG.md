@@ -1,9 +1,10 @@
 # Changelog
 
-What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
+What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference. 1.5 was never released: its change is part of 1.6.
 
-## 1.5 (2026-12-25)
+## Unreleased
 
+- On phones not made by Google, the "Pixel Only for Now" screen now links to the Privacy Policy.
 - During Check All, UpDroid now skips any box you can type in, instead of reading what's in it.
 
 ## 1.4 (2026-12-24)

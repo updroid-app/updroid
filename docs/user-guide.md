@@ -1,6 +1,6 @@
 # UpDroid User Guide
 
-UpDroid works on Pixel phones with Android 13 or later. On a phone from another maker, it shows "Pixel Only for Now" and only tells you about new versions of itself.
+UpDroid works on Pixel phones with Android 13 or later. On a phone from another maker, it shows "Pixel Only for Now", tells you about new versions of itself, and links to the privacy policy.
 
 ## Contents
 

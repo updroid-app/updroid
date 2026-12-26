@@ -111,6 +111,17 @@ if [ -n "$MAKER" ]; then
   adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml $OUT/ui.xml
   grep -q 'Pixel Only for Now' $OUT/ui.xml || problem "the screen doesn't say Pixel Only for Now"
   grep -q 'Check All' $OUT/ui.xml && problem "the screen still shows Check All"
+  # The privacy policy is linked at the bottom of the screen.
+  python3 - $OUT/ui.xml <<'PY' || problem "Privacy Policy isn't at the bottom of the screen"
+import re, sys
+import xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter("node"))
+box = lambda n: list(map(int, re.findall(r"\d+", n.get("bounds"))))
+height = max(box(n)[3] for n in nodes)
+links = [box(n) for n in nodes if n.get("text") == "Privacy Policy"]
+print("Privacy Policy:", links, "of", height)
+sys.exit(len(links) != 1 or (links[0][1] + links[0][3]) / 2 < height * 0.85)
+PY
   # A newer UpDroid is offered here too, with its notes.
   adb shell am start -W -n app.updroid/.MainActivity --es update 9.9
   sleep 3

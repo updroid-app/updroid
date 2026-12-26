@@ -284,10 +284,11 @@ class MainActivity : ComponentActivity() {
                         // A fresh scroll position for each screen.
                         .verticalScroll(key(page) { rememberScrollState() }),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = if (supported) Arrangement.Top else Arrangement.Center,
                 ) {
                     if (!supported) {
+                        Spacer(Modifier.weight(1f))
                         PixelOnly(p, fonts)
+                        PrivacyLink(p, fonts)
                         return@Column
                     }
                     // On a tablet, an unfolded phone or in landscape, keep the content at
@@ -303,13 +304,7 @@ class MainActivity : ComponentActivity() {
                             Page.SETUP -> SetupContent(p, fonts)
                         }
                     }
-                    if (page == Page.CONSENT) {
-                        // At the bottom of the screen, or after the text when that needs scrolling:
-                        // this column is at least as tall as the screen.
-                        Spacer(Modifier.weight(1f))
-                        TextLink(R.string.privacy_policy, 14.sp, p, fonts) { openPrivacyPolicy() }
-                        Spacer(Modifier.height(8.dp))
-                    }
+                    if (page == Page.CONSENT) PrivacyLink(p, fonts)
                 }
             }
         }
@@ -489,7 +484,18 @@ class MainActivity : ComponentActivity() {
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 4.dp, end = 24.dp))
     }
 
-    /** In the browser: this version has no internet access of its own. */
+    /**
+     * The Privacy Policy link Google Play requires in the app. At the bottom of the screen, or
+     * after the text when that needs scrolling: the column it's in is at least as tall as the screen.
+     */
+    @Composable
+    private fun ColumnScope.PrivacyLink(p: Palette, fonts: Fonts) {
+        Spacer(Modifier.weight(1f))
+        TextLink(R.string.privacy_policy, 14.sp, p, fonts) { openPrivacyPolicy() }
+        Spacer(Modifier.height(8.dp))
+    }
+
+    /** In the browser: UpDroid shows no web pages itself. */
     private fun openPrivacyPolicy() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY)))
@@ -523,7 +529,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** On a phone not made by Google, this is all UpDroid shows: no rows, no Check All, no setup. */
+    /** On a phone not made by Google, this and the Privacy Policy link are all UpDroid shows: no rows, no Check All, no setup. */
     @Composable
     private fun PixelOnly(p: Palette, fonts: Fonts) {
         Column(Modifier.widthIn(max = 400.dp).padding(32.dp),

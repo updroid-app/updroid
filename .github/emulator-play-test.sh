@@ -134,6 +134,21 @@ shows 7-main "Check Yourself"
 grep -q 'Never checked' "$OUT/7-main.xml" && problem "the rows didn't update after Check All"
 grep -q 'Needs you\|Just now\|min\. ago' "$OUT/7-main.xml" || problem "no row shows a result after Check All"
 shows 7-main "Profile › Settings › About"
+
+# 7. On another maker's phone there's no consent screen, so the privacy policy is linked there too.
+# The link does what the consent screen's does, which step 1 opened.
+adb shell am start -W -n $MAIN --es maker Samsung; sleep 3
+dump 8-other-maker
+shows 8-other-maker "Pixel Only for Now"
+hides 8-other-maker "Check All"
+shows 8-other-maker "Privacy Policy"
+LINK=$(at 8-other-maker "Privacy Policy")
+[ "${LINK#* }" -gt $((H * 85 / 100)) ] || problem "Privacy Policy isn't at the bottom of the Pixel-only screen"
+adb logcat -c -b main,system
+tap "$LINK"; sleep 5; shot 8-privacy
+adb logcat -d -s ActivityTaskManager | grep 'START u0' | tee $OUT/privacy-opened-other-maker.txt
+grep -q 'act=android.intent.action.VIEW dat=https://updroid.app/' $OUT/privacy-opened-other-maker.txt \
+  || problem "Privacy Policy didn't open updroid.app from the Pixel-only screen"
 adb logcat -d -b crash > $OUT/crash.txt; cat $OUT/crash.txt
 grep -qi 'app\.updroid' $OUT/crash.txt && problem "UpDroid crashed (see crash.txt)"
 exit $fail
