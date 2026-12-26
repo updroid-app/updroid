@@ -2,9 +2,9 @@
 
 What's new in each version of UpDroid. The section for a version becomes its release notes on GitHub. 1.0 is the first public release; 0.50 to 0.52 were never public and are listed for reference.
 
-## Unreleased
+## 1.5 (2026-12-25)
 
-- During Check All, UpDroid now skips any box you can type in, such as Google Play's search box, instead of reading what's in it.
+- During Check All, UpDroid now skips any box you can type in, instead of reading what's in it.
 
 ## 1.4 (2026-12-24)
 
