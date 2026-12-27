@@ -2,10 +2,10 @@ buildscript {
     // AGP 9.5.3 builds in Kotlin 2.2.10; this line raises it (Google's "Migrate to
     // built-in Kotlin" override). Keep it equal to the Compose compiler plugin below.
     // Stay below 2.4.30 until CodeQL can read newer Kotlin.
-    dependencies { classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21' }
+    dependencies { classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0' }
 }
 plugins {
     id 'com.android.application' version '9.5.3' apply false
     // The Compose compiler is a Kotlin plugin: its version must match Kotlin above.
-    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.21' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.5.0' apply false
 }
