@@ -1,0 +1,73 @@
+# Tells GitHub which libraries ship in the app, so Dependabot can alert when one has a known
+# security problem. GitHub can't read them from the Gradle files itself: Gradle has to list them.
+# Only what ships in the app is listed, not the build tools: their libraries never reach a phone.
+#
+# Runs when the Gradle files change on main, and by hand. A pull request that changes them only
+# makes and checks the list; it never sends it.
+name: App libraries
+
+on:
+  push:
+    branches: [main]
+    paths: ['**/*.gradle', 'gradle.properties', 'gradle/**', '.github/workflows/libraries.yml']
+  pull_request:
+    paths: ['**/*.gradle', 'gradle.properties', 'gradle/**', '.github/workflows/libraries.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libraries-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  list:
+    # Runs Gradle, so it can only read.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: '17'}
+      - name: List the libraries
+        id: list
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          dependency-graph: generate-and-upload
+          dependency-graph-include-configurations: '(sideload|play)ReleaseRuntimeClasspath'
+          cache-disabled: true
+          artifact-retention-days: 1
+      # An empty list would clear every alert without a word.
+      - name: Check the list
+        env:
+          FILE: ${{ steps.list.outputs.dependency-graph-file }}
+        run: |
+          [ -s "$FILE" ] || FILE=$(ls dependency-graph-reports/*.json | head -1)
+          LIBS=$(jq -r '.manifests[].resolved[].package_url' "$FILE" | sort -u)
+          echo "$LIBS"
+          echo "$(grep -c . <<< "$LIBS") libraries"
+          for want in androidx.compose.material3/material3 androidx.activity/activity-compose org.jetbrains.kotlin/kotlin-stdlib; do
+            grep -q "^pkg:maven/$want@" <<< "$LIBS" || { echo "::error::$want isn't in the list"; exit 1; }
+          done
+          if grep -E '^pkg:maven/(com\.android\.tools|org\.bouncycastle|junit)' <<< "$LIBS"; then
+            echo "::error::The list has build or test tools in it"; exit 1
+          fi
+
+  send:
+    # The only job here that can write, and it never runs Gradle or the project's code.
+    needs: list
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read    # gets the list from the job above
+      contents: write  # GitHub asks for this to take the list
+    steps:
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          dependency-graph: download-and-submit
+          cache-disabled: true
+      # The action only mentions it in its log when it finds no list.
+      - name: Check a list was sent
+        run: ls dependency-graph-reports/*.json
