@@ -17,7 +17,7 @@ UpDroid works on Pixel phones with Android 13 or later. On a phone from another 
 2. Open the download. If asked, allow installs from your browser.
 3. Tap **Install**. If Play Protect warns, tap **More details** > **Install anyway**.
 
-Each release has a `SHA256SUMS` file to check the download against. Releases after 1.1 also carry [signed proof](https://github.com/updroid-app/updroid#getting-it-on-your-phone) that GitHub built them from the public code.
+Each release has a `SHA256SUMS.txt` file (`SHA256SUMS` up to 1.6) to check the download against. Releases after 1.1 also carry [signed proof](https://github.com/updroid-app/updroid#getting-it-on-your-phone) that GitHub built them from the public code.
 
 UpDroid is registered with Google under [Android developer verification](https://developer.android.com/developer-verification).
 

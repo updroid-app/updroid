@@ -44,7 +44,8 @@ Now", tells you about new versions of itself, and links to the privacy policy. S
    If Play Protect warns, tap **More details > Install anyway**.
 
 GitHub builds and tests UpDroid on every change (the **Actions** tab). It publishes a
-tagged version once the owner approves it. Each release has a `SHA256SUMS` file to check the download against.
+tagged version once the owner approves it. Each release has a `SHA256SUMS.txt` file
+(`SHA256SUMS` up to 1.6) to check the download against.
 
 Releases after 1.1 also carry build provenance: signed proof that GitHub built the APK from this
 repository. To check a download with the [GitHub CLI](https://cli.github.com):

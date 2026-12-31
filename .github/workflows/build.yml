@@ -279,7 +279,7 @@ jobs:
             on { print }' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
           cp apk/app-sideload-release.apk "UpDroid-$VERSION.apk"
-          sha256sum "UpDroid-$VERSION.apk" > SHA256SUMS
+          sha256sum "UpDroid-$VERSION.apk" > SHA256SUMS.txt
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       # Signed proof that this workflow built the APK from this tag. Anyone can check a download with:
       # gh attestation verify UpDroid-x.y.apk --repo updroid-app/updroid
@@ -297,7 +297,7 @@ jobs:
           cp "UpDroid-$VERSION.apk" UpDroid.apk
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest UpDroid.apk --target "$GITHUB_SHA" --title "UpDroid (latest release)" --notes "UpDroid $VERSION. Tap UpDroid.apk below to download it on your phone." --latest=false
-          gh release create "$TAG" "UpDroid-$VERSION.apk" SHA256SUMS --title "UpDroid $VERSION" --notes-file notes.md --verify-tag --latest
+          gh release create "$TAG" "UpDroid-$VERSION.apk" SHA256SUMS.txt --title "UpDroid $VERSION" --notes-file notes.md --verify-tag --latest
 
   website:
     # The website names the newest release and has its guide, so it's published after it.

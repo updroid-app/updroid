@@ -17,7 +17,7 @@ Security problems are the exception: report them privately, as [SECURITY.md](SEC
 
 Open an issue that describes the problem you ran into, not just the feature you'd like. That makes it easier to find the simplest fix.
 
-UpDroid is deliberately small: one screen with your update spots and one button that checks them all. Ideas that add many options or settings may be turned down for that reason. For now it supports Pixel phones only; other brands may come later.
+UpDroid is simple on purpose: one screen with your update spots and one button that checks them all. Ideas that add many options or settings may be turned down for that reason. For now it supports Pixel phones only; other brands may come later.
 
 ## Sending a pull request
 

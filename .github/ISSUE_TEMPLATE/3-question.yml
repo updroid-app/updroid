@@ -6,16 +6,18 @@ body:
   - type: markdown
     attributes:
       value: |
-        Many answers are already in the [README](https://github.com/updroid-app/updroid/blob/main/README.md). For example:
-        - [Getting it on your phone](https://github.com/updroid-app/updroid/blob/main/README.md#getting-it-on-your-phone): downloading and installing UpDroid
-        - [One-time setup for auto-tap](https://github.com/updroid-app/updroid/blob/main/README.md#one-time-setup-for-auto-tap): why Android asks for "Allow restricted settings"
-        - [Privacy](https://github.com/updroid-app/updroid/blob/main/README.md#privacy): what UpDroid reads and keeps
+        Many answers are already in the [User Guide](https://updroid.app/guide/). For example:
+        - [Install](https://updroid.app/guide/#install): downloading and installing UpDroid
+        - [Set up auto-tap](https://updroid.app/guide/#set-up-auto-tap): the three steps, with "Allow restricted settings"
+        - [Rows](https://updroid.app/guide/#rows): what "Needs you" means
+
+        The [Privacy Policy](https://updroid.app/privacy/) says what UpDroid reads and keeps.
   - type: checkboxes
-    id: readme
+    id: guide
     attributes:
-      label: The README
+      label: The User Guide
       options:
-        - label: I looked in the README and didn't find an answer.
+        - label: I looked in the User Guide and didn't find an answer.
           required: true
   - type: textarea
     id: question

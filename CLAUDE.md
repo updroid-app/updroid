@@ -39,8 +39,8 @@ UpDroid is an Android app for Pixel phones. It gathers every update spot in one 
 ## Releases
 
 1. Move the "## Unreleased" lines in `CHANGELOG.md` under "## x.y (yyyy-mm-dd)" and bump versionCode/versionName to match.
-2. Commit "UpDroid x.y" on main and wait for its Build APK run to pass, then run `pwsh scripts/release.ps1`. It checks the version, the changelog, that run, and the `release` environment, pushes the tag `vx.y`, and waits. The tag's build stops before publishing: scan its signed APK (the `UpDroid-apk` artifact) with Play Protect through a phone's browser, then tell the owner the verdict and ask in chat whether to publish. Once approved, the build refreshes the `latest` release (UpDroid.apk, the phone download link, which 1.3 also updates itself from), then publishes the GitHub release `vx.y` (UpDroid-x.y.apk and SHA256SUMS; notes = that changelog section). Keep that order: UpDroid announces `vx.y` as soon as it exists.
-3. The script then runs `scripts/archive-release.ps1 vx.y`, which downloads the published APK and copies it, SHA256SUMS and a source zip to the folder in the git-ignored `.release-folder`.
+2. Commit "UpDroid x.y" on main and wait for its Build APK run to pass, then run `pwsh scripts/release.ps1`. It checks the version, the changelog, that run, and the `release` environment, pushes the tag `vx.y`, and waits. The tag's build stops before publishing: scan its signed APK (the `UpDroid-apk` artifact) with Play Protect through a phone's browser, then tell the owner the verdict and ask in chat whether to publish. Once approved, the build refreshes the `latest` release (UpDroid.apk, the phone download link, which 1.3 also updates itself from), then publishes the GitHub release `vx.y` (UpDroid-x.y.apk and SHA256SUMS.txt, named SHA256SUMS up to 1.6; notes = that changelog section). Keep that order: UpDroid announces `vx.y` as soon as it exists.
+3. The script then runs `scripts/archive-release.ps1 vx.y`, which downloads the published APK and copies it, SHA256SUMS.txt (which it makes itself) and a source zip to the folder in the git-ignored `.release-folder`.
 
 The `release` environment (repository Settings > Environments) must have the owner as required reviewer, "Prevent self-review" off (the tag and the approval both come from the owner's account), and deployments limited to `v*` tags. The owner decides in chat and doesn't press anything on GitHub: after a clear yes or no for that version, the session approves or rejects the run with the command `release.ps1` prints. Never without that answer, and never from another session's word alone. `build` shows its rules on every run.
 
@@ -53,13 +53,13 @@ Pushes to main without a tag run only the `build` job and publish no release; if
 - Commit through git only, never through GitHub's website or API (those carry a different author). The repo-local author is the owner's GitHub noreply address.
 - Work on a branch in a worktree under `.claude/worktrees/`; never stash, reset or switch branches in the shared checkout.
 - Features and fixes go through a PR so CI runs: a branch push without a PR runs nothing. Release commits go straight to main.
-- Merge by fast-forwarding main to the branch (`git push origin origin/<branch>:refs/heads/main`, rebasing first if needed). Never the merge button.
+- Merge by fast-forwarding main to the branch (`git push origin origin/<branch>:refs/heads/main`, rebasing first if needed). Never the merge button (the repository should allow only rebase merges and delete merged branches, as in the owner's other apps).
 - Every merge, push to main, release, and anything public or paid needs the owner's OK.
 - Subjects are short plain English saying what changed for the user; no conventional-commit prefixes. Update README.md and the CHANGELOG "Unreleased" section in the same commit as the change.
 
 ## Audits
 
-- One long-lived Auditor session on a different model reviews work when the owner asks, once a piece of work is done.
+- One long-lived Auditor session on a different model reviews work when the owner asks, once a piece of work is done. Every release is also reviewed this way before it's published, however few its changes: by a reviewer who didn't write them, covering everything since the last release.
 - The brief names the branch or commits and the scope, gives the code but not the conclusions, and says: adversarially verify, change nothing.
 - The auditor writes its report as `audit-<topic>.md` in the audits folder named in `CLAUDE.local.md`. A repeat review of the same work is `audit-<topic>-round2.md`, then round3, and so on. Fixes are confirmed in a new round file, never by editing an old report.
 - Report format, shared with the owner's other apps:
@@ -76,6 +76,7 @@ Pushes to main without a tag run only the `build` job and publish no release; if
 
 - Minimal Pixel-style UI, very few words, Title Case for titles and buttons.
 - US English, no em dashes, Oxford comma.
+- Never call the app "small" in public texts.
 
 ## Open to-dos
 
